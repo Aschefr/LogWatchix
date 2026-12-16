@@ -4,6 +4,7 @@ from app.models import Rule
 from app import logger
 from app.services import log_formats
 from app.services.log_source import append_lines
+from app.utils.long_lines import truncate_line
 from collections import deque
 from pathlib import Path
 from typing import Optional
@@ -22,7 +23,6 @@ _orchestrator = None
 _BUFFER_MAX = 2000
 _webhook_buffers: dict[str, deque] = {}
 _WEBHOOK_LOG_DIR = Path(os.environ.get("SENTINEL_DATA_DIR", "/app/data")) / "webhooks"
-MAX_LINE_CHARS = 10_000
 # Un gabarit qui colle le message dans le JSON sans l'échapper : un guillemet ou une trace d'exception le rend invalide,
 # et ce sont justement les erreurs les plus utiles.
 _UNESCAPED_LINES = re.compile(r'^\s*\{\s*"lines"\s*:\s*\[\s*"(.*)"\s*\]\s*\}\s*$', re.DOTALL)
@@ -86,8 +86,7 @@ def _split_lines(items) -> list[str]:
     for item in items:
         for line in item.splitlines():
             line = line.strip()
-            if len(line) > MAX_LINE_CHARS:
-                line = line[:MAX_LINE_CHARS] + f" …[TRONQUÉ : {len(line)} chars]"
+            line = truncate_line(line)
             if line:
                 lines.append(line)
     return lines

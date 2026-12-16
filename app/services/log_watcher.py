@@ -7,10 +7,11 @@ from typing import Callable, Dict, List, Optional, Tuple
 from app.database import SessionLocal
 from app.models import Rule
 from app import logger
+from app.utils.long_lines import MAX_LINE_CHARS, truncate_line
 from app.utils.protected_paths import is_protected
 
 # Protects UI rendering + LLM context from oversized lines (e.g. Nextcloud JSON dumps on restart)
-MAX_LINE_LENGTH = 10_000
+MAX_LINE_LENGTH = MAX_LINE_CHARS
 READ_CHUNK_BYTES = 1024 * 1024
 POLL_SECONDS = 1.0
 # Un programme écrit souvent sa ligne en plusieurs fois : on attend la fin de la ligne, sans bloquer sur une dernière
@@ -22,8 +23,25 @@ def _clean_line(raw: bytes, filepath: str) -> str:
     line = raw.decode("utf-8", errors="ignore").strip()
     if len(line) > MAX_LINE_LENGTH:
         logger.warning("LogWatcher", f"Ligne surdimensionnée ({len(line)} chars) dans {filepath}, tronquée")
-        return line[:MAX_LINE_LENGTH] + f" …[TRONQUÉ : {len(line)} chars]"
+        return truncate_line(line, MAX_LINE_LENGTH)
     return line
+
+
+TAIL_CHECK_BYTES = 4096
+
+
+def tail_before(filepath: str, position: int) -> Optional[bytes]:
+    """Les derniers octets lus (jusqu'à TAIL_CHECK_BYTES avant position), ou None si le fichier est plus court."""
+    if position <= 0:
+        return None
+    try:
+        with open(filepath, "rb") as f:
+            start = max(0, position - TAIL_CHECK_BYTES)
+            f.seek(start)
+            data = f.read(position - start)
+    except OSError:
+        return None
+    return data if len(data) == position - start else None
 
 
 def read_lines(filepath: str, position: int, flush_partial: bool = False, skipping: bool = False) -> Tuple[List[str], int, bool, bool]:
@@ -66,6 +84,7 @@ class LogWatcher:
         self._running = False
         self._tasks: List[asyncio.Task] = []
         self._file_inodes: Dict[int, int] = {}  # rule_id -> last known inode
+        self._tails: Dict[int, Tuple[int, bytes]] = {}  # rule_id -> (position, derniers octets lus)
         self._paths: Dict[int, str] = {}  # rule_id -> fichier surveillé
 
     async def start(self):
@@ -125,6 +144,20 @@ class LogWatcher:
         except OSError:
             return 0
 
+    def _remember_tail(self, rule_id: int, filepath: str, position: int):
+        tail = tail_before(filepath, position)
+        if tail is None:
+            self._tails.pop(rule_id, None)
+        else:
+            self._tails[rule_id] = (position, tail)
+
+    def _same_start(self, rule_id: int, filepath: str, position: int) -> bool:
+        """Le nouveau fichier contient-il, juste avant position, les mêmes octets que ceux déjà lus ?"""
+        known = self._tails.get(rule_id)
+        if not known or known[0] != position:
+            return False
+        return tail_before(filepath, position) == known[1]
+
     async def _send(self, rule: Rule, lines: List[str]):
         result = self.on_new_lines(rule, lines)
         if asyncio.iscoroutine(result):
@@ -145,8 +178,10 @@ class LogWatcher:
 
         # Stocker l'inode initial (si le fichier existe déjà)
         self._file_inodes.pop(rule_id, None)
+        self._tails.pop(rule_id, None)
         if os.path.exists(filepath):
             self._file_inodes[rule_id] = self._get_file_inode(filepath)
+            self._remember_tail(rule_id, filepath, position)
 
         partial_since = None
         skipping = False
@@ -163,8 +198,13 @@ class LogWatcher:
 
                 # Détecter recréation du fichier (inode changé = nouveau fichier)
                 if known_inode != 0 and current_inode != 0 and current_inode != known_inode:
-                    logger.info("LogWatcher", f"Fichier {filepath} recréé (inode {known_inode} → {current_inode}), remise à zéro de la position.")
-                    position, partial_since, skipping = 0, None, False
+                    if self._same_start(rule_id, filepath, position):
+                        # Recopié à l'identique (vu en prod : nextcloud.log remplacé chaque nuit par une copie) :
+                        # repartir de zéro réalertait toutes les vieilles erreurs
+                        logger.info("LogWatcher", f"Fichier {filepath} remplacé par une copie (inode {known_inode} → {current_inode}), même contenu : lecture reprise à la même position.")
+                    else:
+                        logger.info("LogWatcher", f"Fichier {filepath} recréé (inode {known_inode} → {current_inode}), remise à zéro de la position.")
+                        position, partial_since, skipping = 0, None, False
                 # Fallback : vérifier si le fichier a été tronqué
                 elif file_size < position:
                     logger.info("LogWatcher", f"Fichier {filepath} tronqué, remise à zéro de la position.")
@@ -195,6 +235,7 @@ class LogWatcher:
 
                     # Ces lignes sont consommées : une erreur de traitement ne doit ni les renvoyer en boucle, ni bloquer la suite
                     position = new_position
+                    self._remember_tail(rule_id, filepath, position)
                     if new_lines and self.on_new_lines:
                         try:
                             await self._send(rule, new_lines)

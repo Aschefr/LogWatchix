@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- **A log file replaced by an identical copy is no longer read again from the start**: some tools rewrite a log every night as a new file with the same content (seen with Nextcloud's `nextcloud.log`). Sentinel took it for a new file, read it from the beginning and raised the old errors again as a fresh alert, every night. It now checks that the new file holds the same bytes up to where it had stopped, and carries on from there. A real rotation or a new file is still read from the start.
+- **Very long log lines are analysed again**: a line over 10,000 characters was cut and tagged "…[TRONQUÉ]", but the tag pushed it past 10,000 characters and the line was then dropped without analysis. Long lines are often the most useful ones, such as errors with a stack trace. The cut now keeps the tag within the limit, for log files, webhooks and connected sources alike.
+
 ## [1.17.2] - 2026-12-07
 
 ### Fixed

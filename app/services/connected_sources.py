@@ -14,20 +14,19 @@ from app.database import SessionLocal
 from app.models import DiagnosticLink, Rule, SourceConnection
 from app.services import log_source, source_docker, source_hass, source_mqtt
 from app.services.source_errors import SourceError
+from app.utils.long_lines import truncate_line
 
 SYNC_SECONDS = 5.0
 RETRY_MIN_SECONDS = 2.0
 RETRY_MAX_SECONDS = 60.0
 HEALTHY_AFTER_SECONDS = 60.0
-MAX_LINE_CHARS = 10_000
 
 
 def clean_lines(lines: List[str]) -> List[str]:
     out = []
     for line in lines:
         line = line.strip()
-        if len(line) > MAX_LINE_CHARS:
-            line = line[:MAX_LINE_CHARS] + f" …[TRONQUÉ : {len(line)} chars]"
+        line = truncate_line(line)
         if line:
             out.append(line)
     return out

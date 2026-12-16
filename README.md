@@ -77,7 +77,7 @@ We provide a visual tool to help you create your `docker-compose.yml` file:
 3. Copy the generated YAML code.
 4. Open the existing **`docker-compose.yml`** file in your project folder, delete its content, and paste your custom code.
 
-### 4. Launch the LogWatchix
+### 4. Launch LogWatchix
 Open a terminal in your project folder and run:
 
 ```bash

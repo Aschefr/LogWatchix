@@ -41,7 +41,7 @@ Avant de lancer le script, assurez-vous d'être connecté à vos comptes sur vot
    ```powershell
    gh auth login
    ```
-2. **Docker Hub** : Vous devez être connecté pour pousser les images sur le dépôt `aschefr/log-to-llm-sentinel`.
+2. **Docker Hub** : Vous devez être connecté pour pousser les images sur les dépôts `aschefr/logwatchix` et `aschefr/log-to-llm-sentinel` (ancien nom, poussé jusqu'à fin mars 2027).
    ```powershell
    docker login
    ```
@@ -72,7 +72,7 @@ Le script se lance **depuis `main`** (intégrez d'abord votre branche), avec une
 2. **Version** : calcule la nouvelle version à partir de `version.txt` et de l'option choisie, met à jour `version.txt` et date la section du CHANGELOG.
 3. **Commit, tag & push** : commit `release: vX.Y.Z` (incluant les modifications en cours), tag annoté `vX.Y.Z`, push de `main` et du tag.
 4. **Release GitHub** : `gh release create` avec la section du CHANGELOG comme notes.
-5. **Build & Push Docker** : image `aschefr/log-to-llm-sentinel` étiquetée `:X.Y.Z` et `:latest`.
+5. **Build & Push Docker** : image `aschefr/logwatchix` étiquetée `:X.Y.Z` et `:latest`, poussée aussi sous l'ancien nom `aschefr/log-to-llm-sentinel` jusqu'à fin mars 2027.
 
 Le script s'arrête à la première commande en échec. L'application compare sa version à la **dernière release GitHub** pour signaler une mise à jour disponible.
 

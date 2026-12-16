@@ -25,7 +25,9 @@ $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $ProjectRoot
 $utf8NoBom = New-Object System.Text.UTF8Encoding $False
-$Image = "aschefr/log-to-llm-sentinel"
+$Image = "aschefr/logwatchix"
+# Old image name, still pushed during the transition after the LogWatchix rename (1.19.0). Remove after the end of March 2027.
+$OldImage = "aschefr/log-to-llm-sentinel"
 
 function Invoke-Native {
     # Runs a native command and stops the release if it fails (PS 5.1 does not do it by itself).
@@ -132,10 +134,12 @@ Invoke-Native "gh release create" { gh release create $Tag --title "LogWatchix $
 Remove-Item $notesFile -ErrorAction SilentlyContinue
 
 Write-Host "`n[4/4] Docker build & push..." -ForegroundColor Yellow
-Invoke-Native "docker build" { docker build -t "${Image}:$NewVersion" -t "${Image}:latest" . }
-Invoke-Native "docker push $NewVersion" { docker push "${Image}:$NewVersion" }
-Invoke-Native "docker push latest" { docker push "${Image}:latest" }
+Invoke-Native "docker build" { docker build -t "${Image}:$NewVersion" -t "${Image}:latest" -t "${OldImage}:$NewVersion" -t "${OldImage}:latest" . }
+foreach ($name in @($Image, $OldImage)) {
+    Invoke-Native "docker push ${name}:$NewVersion" { docker push "${name}:$NewVersion" }
+    Invoke-Native "docker push ${name}:latest" { docker push "${name}:latest" }
+}
 
 Write-Host "`n=== Release $Tag complete! ===" -ForegroundColor Green
 Write-Host "  GitHub: https://github.com/Aschefr/log-to-llm-sentinel/releases/tag/$Tag"
-Write-Host "  Docker: https://hub.docker.com/r/$Image"
+Write-Host "  Docker: https://hub.docker.com/r/$Image (and $OldImage)"

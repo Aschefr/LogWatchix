@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.18.0] - 2026-12-16
 
 ### Added
 - **Support link**: the release-notes window (click the version number in the header) now has a short note and a link to donate on Ko-fi. A donation unlocks nothing: everything stays included.

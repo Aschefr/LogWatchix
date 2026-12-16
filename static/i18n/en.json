@@ -45,6 +45,8 @@
     "changelog_current": "Installed version:",
     "changelog_check": "Check for updates",
     "changelog_note": "The release notes are written in English.",
+    "support_text": "Sentinel is free and open source, made by a small independent studio. If it helps you, you can support its development with a donation of any amount. A donation unlocks nothing: everything is already included.",
+    "support_button": "Donate on Ko-fi",
     "changelog_update_title": "Version {v} available",
     "changelog_update_notes": "What it brings",
     "changelog_github": "See on GitHub",

@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- **Support link**: the release-notes window (click the version number in the header) now has a short note and a link to donate on Ko-fi. A donation unlocks nothing: everything stays included.
+
+### Fixed
+- **Docker configurator** (`docker-setup.html`): the Unraid steps for Docker diagnostics now name the right app, **dockersocket** (IBRACORP), and its address `http://dockersocket:2375`, as the Diagnostics page does. The generated file now also reads the Docker containers' logs (`/var/lib/docker`) by default, an existing Ollama is the default choice, and an Ollama added to the file comes with the address to enter in Sentinel (`http://ollama:11434`).
+
 ## [1.17.3] - 2026-12-16
 
 ### Fixed

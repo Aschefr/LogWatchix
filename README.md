@@ -286,4 +286,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 If you encounter an issue or have a suggestion, feel free to open an issue on the repository. 
 
+Sentinel is free and made by a small independent studio. If it is useful to you, you can support its development on [Ko-fi](https://ko-fi.com/amifystudio), with any amount. A donation unlocks nothing: everything is already included.
+
 **Log to LLM Sentinel** — *Because logs are meant to be understood, not just stored.*

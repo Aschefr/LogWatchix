@@ -373,6 +373,13 @@
                             oninput="generate()">
                         <button class="btn-remove" onclick="removeVolume(this)">×</button>
                     </div>
+                    <div class="path-row">
+                        <input type="text" placeholder="Host Path (e.g. /var/log/nginx)" class="v-host" value="/var/lib/docker"
+                            oninput="generate()">
+                        <input type="text" placeholder="Name (e.g. nginx-logs)" class="v-name" value="docker-logs"
+                            oninput="generate()">
+                        <button class="btn-remove" onclick="removeVolume(this)">×</button>
+                    </div>
                 </div>
                 <button class="btn-add" onclick="addVolume()">+ Add log folder</button>
             </div>
@@ -382,8 +389,8 @@
                 <div class="form-group">
                     <label>AI Backend Mode</label>
                     <select id="ollama_mode" onchange="generate()">
-                        <option value="internal">Internal (Run Ollama in Docker)</option>
                         <option value="external">External (Remote or Local Install)</option>
+                        <option value="internal">Internal (Run Ollama in Docker)</option>
                     </select>
                 </div>
                 <div id="internal-ollama-options">
@@ -450,20 +457,20 @@
         docker network create sentinel
       (Settings > Docker > "Preserve user defined
       networks" = Yes, to see it in the list.)
-   b. Apps tab: install
-        "Log-to-LLM-Sentinel-Docker-Proxy"
+   b. Apps tab: install "dockersocket" (IBRACORP)
       Network type: sentinel.
+      Keep CONTAINERS=1 and POST=0.
       Do NOT publish its port.
    c. Edit the Log-to-LLM-Sentinel container:
       Network type: sentinel.
    d. Sentinel > Configuration > Diagnostics,
-      Docker proxy address:
-        http://sentinel-docker-proxy:2375
-      then click "Test".
+      "How to set it up?" > Unraid tab: the address
+        http://dockersocket:2375
+      is filled in, click "Test and save".
 ` : '') + `
 ${docker ? '3' : '2'}. Server diagnostics (optional):
    Sentinel > Configuration > Diagnostics >
-   "Generate the key" > "Unraid", paste the block
+   "Add a server" > "Unraid", paste the block
    in the Unraid terminal. User: root.
    Requires SSH (Settings > Management Access).
 
@@ -525,11 +532,11 @@ ${docker ? '4' : '3'}. Ollama: set your Ollama address in
             }
 
             if (ollamaMode === 'internal') {
-                yaml += `\n  # ==============================================================================\n  # OPTIONAL: OLLAMA LOCAL AI SERVER\n  # ==============================================================================\n  ollama:\n    image: ollama/ollama:latest\n    container_name: ollama-server\n    ports:\n      - "11434:11434"\n    volumes:\n      - ./ollama_data:/root/.ollama\n    environment:\n      - OLLAMA_KV_CACHE_TYPE=q8_0\n`;
+                yaml += `\n  # ==============================================================================\n  # OPTIONAL: OLLAMA LOCAL AI SERVER\n  # In Sentinel: Configuration > Ollama, http://ollama:11434\n  # ==============================================================================\n  ollama:\n    image: ollama/ollama:latest\n    container_name: ollama-server\n    ports:\n      - "11434:11434"\n    volumes:\n      - ./ollama_data:/root/.ollama\n    environment:\n      - OLLAMA_KV_CACHE_TYPE=q8_0\n`;
                 if (ollamaGpu) {
                     yaml += `    # Enables Nvidia GPU acceleration\n    deploy:\n      resources:\n        reservations:\n          devices:\n            - driver: nvidia\n              count: 1\n              capabilities: [gpu]\n`;
                 }
-                yaml += `    restart: unless-stopped\n\nvolumes:\n  ollama_data:\n`;
+                yaml += `    restart: unless-stopped\n`;
             }
 
             if (webSearch) {

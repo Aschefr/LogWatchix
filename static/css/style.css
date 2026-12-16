@@ -3743,6 +3743,10 @@ button.collapse-toggle:hover { color: var(--text-primary); }
 .changelog-head .form-hint { margin: 0.15rem 0 0; font-variant-numeric: tabular-nums; }
 .changelog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; }
 .changelog-note { margin: 0; }
+/* Soutien : discret, sous la vérification des mises à jour */
+.changelog-support { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; padding: 0.6rem 0.8rem; border: 1px solid var(--border); border-radius: 0.5rem; }
+.changelog-support .form-hint { flex: 1 1 18rem; margin: 0; }
+.changelog-support .btn { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
 .cl-update { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.75rem 0.9rem; border: 1px solid var(--accent); border-radius: 0.5rem; }
 .cl-update h3 { margin: 0; font-size: 0.95rem; font-weight: 600; }
 .cl-update .form-hint { margin: 0; overflow-wrap: anywhere; }

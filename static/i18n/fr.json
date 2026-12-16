@@ -45,6 +45,8 @@
     "changelog_current": "Version installée :",
     "changelog_check": "Vérifier les mises à jour",
     "changelog_note": "Le journal des versions est rédigé en anglais.",
+    "support_text": "Sentinel est gratuit et libre, fait par un petit studio indépendant. S'il te rend service, tu peux soutenir son développement par un don, du montant de ton choix. Le don ne débloque rien : tout est déjà inclus.",
+    "support_button": "Faire un don sur Ko-fi",
     "changelog_update_title": "Version {v} disponible",
     "changelog_update_notes": "Ce qu'elle apporte",
     "changelog_github": "Voir sur GitHub",

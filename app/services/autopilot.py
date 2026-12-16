@@ -1,6 +1,6 @@
 """Pilote automatique d'une règle (AP-1).
 
-L'utilisateur ne donne que la source. Sentinel lit l'historique (ou observe 24 h s'il n'y en a pas), puis :
+L'utilisateur ne donne que la source. LogWatchix lit l'historique (ou observe 24 h s'il n'y en a pas), puis :
 - l'IA définit le nom de la règle et le contexte de l'application (ce que contient ce journal, ce qui y est normal) ;
 - l'arbitre des mots-clés (keyword_tuning) choisit les mots-clés et les exclusions ;
 - la fenêtre de regroupement et le délai de silence sont calculés sur le rythme réel des lignes, sans IA ;

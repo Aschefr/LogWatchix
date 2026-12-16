@@ -838,12 +838,12 @@ async def test_rule(rule_id: int, request: Request):
 
             logger.debug("TestRule", f"Envoi notification via '{config_dict.get('notification_method')}'")
             notifier = NotificationService()
-            subject = f"[Sentinel TEST] Alerte {severity.upper()} : {rule.name}"
+            subject = f"[LogWatchix TEST] Alerte {severity.upper()} : {rule.name}"
             
             lang = config_dict.get("site_lang", "fr")
             # Si Apprise ou Discord, on prépare une version Markdown plus lisible
             if config_dict.get("notification_method") in ("apprise", "discord"):
-                body = f"""### 🧪 Test Log to LLM Sentinel : {rule.name}
+                body = f"""### 🧪 Test LogWatchix : {rule.name}
 **{nt('severity', lang)}:** {severity.upper()}
 
 **Ligne déclenchante:**
@@ -852,17 +852,17 @@ async def test_rule(rule_id: int, request: Request):
 **Analyse Ollama:**
 {response}
 
-_Ceci est un test manuel depuis l'interface Log to LLM Sentinel._
+_Ceci est un test manuel depuis l'interface LogWatchix._
 """
             else:
                 body = f"""
-                <h2>🧪 Test Log to LLM Sentinel</h2>
+                <h2>🧪 Test LogWatchix</h2>
                 <p><strong>Règle:</strong> {html.escape(rule.name or '')}</p>
                 <p><strong>Ligne déclenchante:</strong> <code>{html.escape(last_line or '')}</code></p>
                 <p><strong>Analyse Ollama:</strong></p>
                 <blockquote>{html.escape(response or '')}</blockquote>
                 <p><strong>Sévérité:</strong> {severity}</p>
-                <hr><p><em>Ceci est un test manuel depuis l'interface Log to LLM Sentinel.</em></p>
+                <hr><p><em>Ceci est un test manuel depuis l'interface LogWatchix.</em></p>
                 """
 
             # Gestion du résumé IA si nécessaire
@@ -890,7 +890,7 @@ _Ceci est un test manuel depuis l'interface Log to LLM Sentinel._
                         summary = "[Erreur Ollama] Délai d'attente dépassé pour le résumé (60s)"
             if config_dict.get("notification_method") in ("apprise", "discord") and len(body) > max_chars:
                 if not (isinstance(summary, str) and summary.startswith("[Erreur Ollama]")):
-                    notify_body = f"""### 🧪 Test Log to LLM Sentinel (Résumé) : {rule.name}
+                    notify_body = f"""### 🧪 Test LogWatchix (Résumé) : {rule.name}
 **{nt('severity', lang)}:** {severity.upper()}
 
 **Résumé:**

@@ -12,7 +12,7 @@ People who run their own servers (homelab, Unraid, Docker) and want to know when
 
 ## Product Purpose
 
-Log to LLM Sentinel watches logs (files, syslog, webhooks), detects the lines that matter and has a local LLM explain them. Success: the user trusts that silence means nothing needs attention, and that an alert is worth opening.
+LogWatchix watches logs (files, syslog, webhooks), detects the lines that matter and has a local LLM explain them. Success: the user trusts that silence means nothing needs attention, and that an alert is worth opening.
 
 ## Positioning
 
@@ -35,7 +35,7 @@ The AI runs locally through Ollama, so logs stay on the user's infrastructure. I
 
 ## Brand Commitments
 
-- Name: Log to LLM Sentinel.
+- Name: LogWatchix (formerly Log to LLM Sentinel; independent from the Logwatch tool).
 - "If we promise an autopilot, it must really drive every aspect of a rule on its own, without intervention and with the greatest possible relevance."
 
 ## Evidence on Hand

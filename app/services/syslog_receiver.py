@@ -267,7 +267,7 @@ def detected_hosts() -> list:
         except OSError:
             continue
         last = tail[-1] if tail else ""
-        raw = last.split("  ", 1)[1] if "  " in last else last  # ligne horodatée par Sentinel : « date  ligne »
+        raw = last.split("  ", 1)[1] if "  " in last else last  # ligne horodatée par LogWatchix : « date  ligne »
         host = parse_host(raw)[0] if raw else fp.stem
         # Fichiers d'une version précédente nommés d'après une date (en-têtes mal lus) : ignorés
         if _ISO_TS.match(fp.stem + " ") or host == "unknown" and fp.stem != "unknown":

@@ -2,7 +2,7 @@
 Journal de Home Assistant, lu par son API WebSocket avec un jeton d'accès longue durée. Rien à installer côté Home
 Assistant, et ni guillemet ni trace d'exception ne peuvent se perdre en route comme avec une automatisation.
 
-Sentinel relit `system_log/list` : un journal dédoublonné (message, nombre de répétitions, dernière date) qui ne contient
+LogWatchix relit `system_log/list` : un journal dédoublonné (message, nombre de répétitions, dernière date) qui ne contient
 que les WARNING et les ERROR. Cette commande est réservée aux administrateurs.
 """
 import asyncio

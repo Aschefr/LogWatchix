@@ -1,4 +1,4 @@
-"""Connexions des sources que Sentinel va lire lui-même (Home Assistant, MQTT), leurs tests, leur état, leurs lignes.
+"""Connexions des sources que LogWatchix va lire lui-même (Home Assistant, MQTT), leurs tests, leur état, leurs lignes.
 Un secret enregistré n'est jamais renvoyé : un champ laissé vide le conserve."""
 from typing import Optional
 

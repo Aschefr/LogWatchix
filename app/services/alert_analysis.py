@@ -185,7 +185,7 @@ def _shrink_context(context: dict) -> dict:
 
 
 # En-tête syslog : « date machine programme[pid]: message ». Dates ISO (fichier syslog), à l'ancienne (« Nov 13 16:20:40 »)
-# ou ligne reçue par Sentinel (« 2026-11-13 16:20:40  <6>machine programme: », souvent avec une date à l'ancienne
+# ou ligne reçue par LogWatchix (« 2026-11-13 16:20:40  <6>machine programme: », souvent avec une date à l'ancienne
 # après <PRI> : « <38>Nov  8 09:03:09 machine programme[pid]: »). Le programme doit être suivi de « : » et
 # d'une espace : une ligne CEF (« machine CEF:0|… ») n'est pas lue.
 _SYSLOG_HEAD = re.compile(

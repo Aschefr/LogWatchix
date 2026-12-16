@@ -1,8 +1,10 @@
-# 🛡️ Log to LLM Sentinel
+# 🛡️ LogWatchix
 
 **Your intelligent log guardian powered by Local AI.**
 
-Log to LLM Sentinel is a modern, lightweight, and powerful log monitoring tool. Unlike traditional tools that just search for text, Sentinel uses **Ollama (Local LLM)** to understand *why* an error happened and tells you exactly what you need to know.
+> Formerly **Log to LLM Sentinel**: same app, new name. LogWatchix is an independent project, not related to the Logwatch log digest tool.
+
+LogWatchix is a modern, lightweight, and powerful log monitoring tool. Unlike traditional tools that just search for text, LogWatchix uses **Ollama (Local LLM)** to understand *why* an error happened and tells you exactly what you need to know.
 
 > [!WARNING]
 > **Disclaimer**: This application was originally designed to meet the creator's personal self-hosting needs. Security has not been independently audited, as the intended use case is strictly local/private network. Use this software at your own risk. Contributions to improve security, testing, and robustness are highly welcome!
@@ -23,19 +25,19 @@ Log to LLM Sentinel is a modern, lightweight, and powerful log monitoring tool. 
 
 ## ✨ Key Features
 
-- 🧠 **Smart AI Analysis**: Don't just get alerted; get an explanation. Sentinel uses Ollama to analyze log context and provide a human-readable diagnosis.
+- 🧠 **Smart AI Analysis**: Don't just get alerted; get an explanation. LogWatchix uses Ollama to analyze log context and provide a human-readable diagnosis.
 - 💬 **Interactive AI Chat**: Deepen any diagnosis by starting a conversation with the AI. The dedicated chat interface allows you to ask follow-up questions and brainstorm solutions in real-time.
 - 🩺 **Read-only Infrastructure Diagnostics**: Instead of telling you to run `docker ps` or `df -h`, the chat AI can check container state, health, restarts and logs, and server disks, memory, network shares and services itself — through a read-only Docker socket proxy and an SSH key restricted to a fixed list of checks. See [Diagnostics](docs/en/features/diagnostics.md).
 - 📊 **AI Meta-Analysis**: Get the big picture. Schedule daily, weekly, or monthly reports that aggregate multiple detections into a high-level summary of your system's health and trends.
 
 - 🧭 **Autopilot**: Just give the log source. The local AI reads the history (or watches the source for 24 h), names the rule, describes what is normal in this log, picks the keywords, and sizes the grouping window and the silence alert from the real rhythm of the lines.
 - 🤖 **Self-tuning keywords**: Not sure what to look for? Leave the keywords empty: the local AI reads the log history, adds keywords for the errors nothing catches, and removes the noise — every change checked against your data and undoable.
-- 📨 **Syslog Server & Relay**: Turn Sentinel into a remote syslog UDP server (listening on port 10514 UDP on host). Ingest remote logs (e.g., from Unraid) and optionally forward them to a secondary syslog server as a relay.
+- 📨 **Syslog Server & Relay**: Turn LogWatchix into a remote syslog UDP server (listening on port 10514 UDP on host). Ingest remote logs (e.g., from Unraid) and optionally forward them to a secondary syslog server as a relay.
 - 📥 **Sort my unread**: Back after a few days? The AI goes through your unread events and suggests which ones can be marked as read, with a reason for each. You validate, and you can undo.
 - 🔎 **CVE sheets and web search** (optional): an alert citing a CVE shows whether it is actively exploited and which versions are affected, and the chat can search the web through your own SearXNG, with queries filtered so nothing private leaves.
-- 🛡️ **Log line safety**: Log lines can hold text chosen by an attacker. Sentinel treats them as data, and a line that tries to talk the AI out of an alert is flagged instead of obeyed.
-- 🔗 **Home Assistant Ready**: Use Webhooks to stream logs from your smart home directly to Sentinel.
-- 🔔 **Smart Notifications**: Integrated with SMTP and Apprise (Discord, Telegram, Slack). Sentinel intelligently adapts to character limits by asking the local AI to generate concise summaries when needed, ensuring critical alerts always fit your favorite messaging platform.
+- 🛡️ **Log line safety**: Log lines can hold text chosen by an attacker. LogWatchix treats them as data, and a line that tries to talk the AI out of an alert is flagged instead of obeyed.
+- 🔗 **Home Assistant Ready**: Use Webhooks to stream logs from your smart home directly to LogWatchix.
+- 🔔 **Smart Notifications**: Integrated with SMTP and Apprise (Discord, Telegram, Slack). LogWatchix intelligently adapts to character limits by asking the local AI to generate concise summaries when needed, ensuring critical alerts always fit your favorite messaging platform.
 - 🌍 **Fully Multilingual**: Beautiful interface available in **English** and **French**.
 - 🔒 **100% Private**: Everything runs locally on your machine. No data ever leaves your network.
 
@@ -43,12 +45,12 @@ Log to LLM Sentinel is a modern, lightweight, and powerful log monitoring tool. 
 
 ## 🚀 Quick Start (For Non-Experts)
 
-The easiest way to run Sentinel is using **Docker**. This ensures all components (Database, Web Server, and AI) work together perfectly.
+The easiest way to run LogWatchix is using **Docker**. This ensures all components (Database, Web Server, and AI) work together perfectly.
 
 ### Unraid (Community Applications)
-If you are using Unraid, Log-to-LLM Sentinel is available directly from the **Community Applications (CA)** store!
+If you are using Unraid, LogWatchix is available directly from the **Community Applications (CA)** store!
 1. Go to the **Apps** tab in your Unraid dashboard.
-2. Search for `Log-to-LLM Sentinel`.
+2. Search for `LogWatchix`.
 3. Click Install and configure your paths.
    - **Note for Custom Logs**: By default, the template maps Unraid's Docker logs (`/var/lib/docker/containers`) and system logs (`/var/log`). If you want to monitor other specific logs (e.g., from a specific appdata folder), add a new Path mapping in the template settings, and then append the container path to the `SENTINEL_BROWSE_ROOTS` variable (e.g., `/logs,/app/data,/docker-logs,/system-logs,/custom-app-logs`).
 
@@ -75,7 +77,7 @@ We provide a visual tool to help you create your `docker-compose.yml` file:
 3. Copy the generated YAML code.
 4. Open the existing **`docker-compose.yml`** file in your project folder, delete its content, and paste your custom code.
 
-### 4. Launch the Sentinel
+### 4. Launch the LogWatchix
 Open a terminal in your project folder and run:
 
 ```bash
@@ -95,28 +97,28 @@ docker-compose up -d
 >   sentinel-db:
 > ```
 >
-> On an existing install, stop Sentinel and copy `data/sentinel.db` into the volume first, or Sentinel starts with an empty database.
+> On an existing install, stop LogWatchix and copy `data/sentinel.db` into the volume first, or LogWatchix starts with an empty database.
 
 ### 5. Access the Interface
 Once the containers are started, open your browser and go to the port you chose (default is 10911):
 👉 **[http://localhost:10911](http://localhost:10911)**
 
 #### 🤖 AI Configuration Note
-- **Internal Ollama**: If you chose the "Internal" mode in the configurator, Sentinel is already pre-configured to talk to its own AI engine.
-- **External Ollama**: If you use an existing Ollama install, you will need to enter its address (e.g., `http://192.168.x.x:11434`) in the **Configuration** page of the Sentinel UI.
+- **Internal Ollama**: If you chose the "Internal" mode in the configurator, LogWatchix is already pre-configured to talk to its own AI engine.
+- **External Ollama**: If you use an existing Ollama install, you will need to enter its address (e.g., `http://192.168.x.x:11434`) in the **Configuration** page of the LogWatchix UI.
 - **Important**: This project is designed for **Local AI only**. It currently does **not** support external cloud APIs like ChatGPT, Claude, or Gemini.
 
 ---
 
 ## 📖 How it Works
 
-1. **Define a Rule**: Point Sentinel to a log file or a Webhook token.
+1. **Define a Rule**: Point LogWatchix to a log file or a Webhook token.
 2. **Set Keywords**: Choose which words should trigger an alert (e.g., `error`, `failed`, `critical`).
-3. **AI Kick-in**: When a match is found, Sentinel grabs the surrounding lines and sends them to your local AI.
+3. **AI Kick-in**: When a match is found, LogWatchix grabs the surrounding lines and sends them to your local AI.
 4. **Get Notified**: You receive a notification with a summary of the situation and the AI's diagnosis.
 
 ### 💡 Self-tuning keywords
-Setting up keywords can be tedious, so Sentinel keeps them up to date by itself:
+Setting up keywords can be tedious, so LogWatchix keeps them up to date by itself:
 - A new rule analyzes the last 7 days of its log: the AI proposes the keywords that matter.
 - Every hour, error lines that no keyword catches ("blind spots") and keywords that only produce noise are reviewed by the local AI.
 - Flag an alert **Not relevant** and the AI adds the right exclusion.
@@ -127,7 +129,7 @@ Setting up keywords can be tedious, so Sentinel keeps them up to date by itself:
 For long-term monitoring, use **Meta-Analysis**:
 - Define a schedule (Daily, Weekly, Monthly).
 - Select which rules to include.
-- Sentinel will collect all relevant analyses and generate a global synthesis.
+- LogWatchix will collect all relevant analyses and generate a global synthesis.
 - Perfect for identifying silent trends that don't trigger individual critical alerts but are recurring.
 
 ---
@@ -140,12 +142,12 @@ The simplest way is the **Home Assistant** source of a rule: enter the address a
 
 If you prefer Home Assistant to push its logs, use a webhook:
 
-### 1. Create a Webhook Rule in Sentinel
-1. Go to the **Rules** page in Sentinel.
+### 1. Create a Webhook Rule in LogWatchix
+1. Go to the **Rules** page in LogWatchix.
 2. Click **+ New Rule**.
 3. Keep **Autopilot** to let the AI set up the rule, or choose **Manual**.
 4. Under **Source of logs**, select **Webhook API**.
-5. Sentinel generates a unique URL for you. Copy this URL, then click **Save**.
+5. LogWatchix generates a unique URL for you. Copy this URL, then click **Save**.
 
 ### 2. Add the automation to Home Assistant
 The best way to integrate this is by using **Packages**, which keeps your configuration clean and modular.
@@ -162,14 +164,14 @@ The best way to integrate this is by using **Packages**, which keeps your config
       homeassistant:
         packages: !include_dir_named packages
       ```
-4.  **Create the Sentinel Package**:
+4.  **Create the LogWatchix Package**:
     - In File Editor, go into the `packages` folder and create a new file named `log-to-llm-sentinel.yaml`.
-    - Paste the following code into it (replace `LOG-TO-LLM-SENTINEL-IP` with the IP address of your Docker host (same as in your `docker-compose.yml`) and `YOUR-TOKEN` with the token from the URL copied from the Sentinel UI (format=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)):
+    - Paste the following code into it (replace `LOGWATCHIX-IP` with the IP address of your Docker host (same as in your `docker-compose.yml`) and `YOUR-TOKEN` with the token from the URL copied from the LogWatchix UI (format=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)):
 
 ```yaml
 rest_command:
   sentinel_log_webhook:
-    url: "http://LOG-TO-LLM-SENTINEL-IP:10911/api/webhook/logs/YOUR-TOKEN"
+    url: "http://LOGWATCHIX-IP:10911/api/webhook/logs/YOUR-TOKEN"
     method: POST
     headers:
       Content-Type: "application/json"
@@ -182,9 +184,9 @@ system_log:
 
 automation:
   - id: sentinel_forward_ha_logs_realtime
-    alias: "Sentinel - Forward HA logs (realtime)"
+    alias: "LogWatchix - Forward HA logs (realtime)"
     description: >
-      Envoie chaque entree du journal HA vers Log Sentinel
+      Envoie chaque entree du journal HA vers Log LogWatchix
       en temps reel via system_log_event.
     mode: queued
     max: 100
@@ -211,7 +213,7 @@ automation:
 ```
 
 4. **Restart Home Assistant** or reload your automations and REST commands.
-5. Sentinel will now receive and analyze your smart home logs in real-time!
+5. LogWatchix will now receive and analyze your smart home logs in real-time!
 
 ---
 
@@ -225,7 +227,7 @@ sudo find /var/lib/docker/volumes/ -name "nextcloud.log" -exec ls -lh {} +
 
 ## 🛠️ Configuration
 
-Sentinel is highly customizable via the **Configuration** page:
+LogWatchix is highly customizable via the **Configuration** page:
 - **AI Model**: Pick one of the [recommended models](docs/en/features/recommended-models.md) or any model from Ollama, and the context size.
 - **Notifications**: Email (SMTP), Apprise or Discord.
 - **Sources**: Syslog receiver and relay.
@@ -238,7 +240,7 @@ The full guide is in the **[documentation](docs/en/README.md)**.
 
 ## 💻 Local Development
 
-If you want to run Log to LLM Sentinel locally for development without Docker:
+If you want to run LogWatchix locally for development without Docker:
 
 ### 1. Prerequisites
 - **Python**: Version 3.10 or higher.
@@ -286,6 +288,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 If you encounter an issue or have a suggestion, feel free to open an issue on the repository. 
 
-Sentinel is free and made by a small independent studio. If it is useful to you, you can support its development on [Ko-fi](https://ko-fi.com/amifystudio), with any amount. A donation unlocks nothing: everything is already included.
+LogWatchix is free and made by a small independent studio. If it is useful to you, you can support its development on [Ko-fi](https://ko-fi.com/amifystudio), with any amount. A donation unlocks nothing: everything is already included.
 
-**Log to LLM Sentinel** — *Because logs are meant to be understood, not just stored.*
+**LogWatchix** — *Because logs are meant to be understood, not just stored.*

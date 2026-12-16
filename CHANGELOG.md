@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+- **New name: LogWatchix** (formerly Log to LLM Sentinel). "Sentinel" was too close to other log and security products. Same app, same data: the interface, notifications, documentation and AI instructions now say LogWatchix. Notification subjects now start with `[LogWatchix]` instead of `[Sentinel]`: update any mail filter that relies on the old prefix. Nothing to change in an existing installation: the `SENTINEL_*` settings, the data folder, the `sentinel-diag` account on diagnosed servers and the browser settings keep their names. LogWatchix is an independent project, not related to the Logwatch tool.
+
+### Fixed
+- **Update check after the repository rename**: the update notice now follows GitHub's redirect, so it keeps working once the repository moves to its new name.
+- **New rule page in English**: the list of connections the AI may use (Docker containers, server, web search, CVE sheets) sometimes showed French labels, because it was drawn before the translations had loaded. It is now redrawn once they arrive, and when the language changes, keeping the boxes as they were.
+
 ## [1.18.0] - 2026-12-16
 
 ### Added

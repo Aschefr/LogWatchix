@@ -2,13 +2,13 @@
 
 ![Choosing the autopilot for a new rule](../../../screenshots/log-to-llm-sentinel_rule_new.png)
 
-With the autopilot, you only give a rule its **source** (a log file, a syslog host or a webhook). Sentinel reads the log and the local AI sets up the rest of the rule, then keeps it up to date. The autopilot is on by default for a new rule.
+With the autopilot, you only give a rule its **source** (a log file, a syslog host or a webhook). LogWatchix reads the log and the local AI sets up the rest of the rule, then keeps it up to date. The autopilot is on by default for a new rule.
 
 ---
 
 ## 1. Setting up a rule
 
-When the rule is created, Sentinel reads the last 7 days of the log (current file and rotated files, archives excepted):
+When the rule is created, LogWatchix reads the last 7 days of the log (current file and rotated files, archives excepted):
 
 * The AI writes the rule's **name** and its **application context**: what this log contains (system, application, services) and what is normal in it. The context then helps the AI judge every alert.
 * The [keyword arbiter](keyword-learning.md) chooses the **keywords** and **exclusions**, with the usual checks.
@@ -44,7 +44,7 @@ The autopilot runs the rule without asking you anything:
 * *Review now* in the Keywords tab also runs this upkeep.
 * Every week the log is read again: the grouping window and the silence delay are recomputed, and the context is rewritten only if the content of the log changed noticeably (less than half of its most frequent lines are still there).
 * **Readjust this rule with AI**, at the top of the rule page, does this re-read right away, on the last 7 days of the log, and also reviews the keywords. The rule keeps alerting meanwhile; progress and result appear in the Keywords tab, where keyword changes can be undone.
-* If the setup fails (AI unreachable…), the rule keeps alerting on error-level lines and Sentinel tries again 6 hours later. Cancelling the setup stops these retries; *Analyze history* in the Keywords tab resumes it.
+* If the setup fails (AI unreachable…), the rule keeps alerting on error-level lines and LogWatchix tries again 6 hours later. Cancelling the setup stops these retries; *Analyze history* in the Keywords tab resumes it.
 
 ## 4. You keep control
 

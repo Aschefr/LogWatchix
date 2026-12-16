@@ -1,5 +1,5 @@
 /**
- * i18n.js — Module d'internationalisation pour Log to LLM Sentinel
+ * i18n.js — Module d'internationalisation pour LogWatchix
  *
  * Usage:
  *   - Les éléments HTML statiques utilisent l'attribut data-i18n="section.key"

@@ -1,8 +1,8 @@
-# Log-to-LLM Sentinel — User Documentation
+# LogWatchix — User Documentation
 
-Welcome to the official documentation for **Log-to-LLM Sentinel**, an advanced, self-hosted log monitoring and diagnostic platform powered by local Large Language Models (LLMs) via Ollama. 
+Welcome to the official documentation for **LogWatchix**, an advanced, self-hosted log monitoring and diagnostic platform powered by local Large Language Models (LLMs) via Ollama. 
 
-Sentinel detects critical log events, automatically collects surrounding application context, consults local AI models for diagnosis, triggers instant notifications, and tracks incident resolution.
+LogWatchix detects critical log events, automatically collects surrounding application context, consults local AI models for diagnosis, triggers instant notifications, and tracks incident resolution.
 
 ---
 
@@ -33,7 +33,7 @@ Sentinel detects critical log events, automatically collects surrounding applica
 
 ### 🛠️ Setup & Ingestion Wizards
 * **[Docker Configurator](../../docker-setup.html)** — Interactive wizard to generate custom `docker-compose.yml` configurations with GPU acceleration and journal bridges.
-* **[Webhook Assistant](../../webhook-setup.html)** — Multi-platform script generator (Linux, Unraid, Windows) to stream logs directly to Sentinel webhooks.
+* **[Webhook Assistant](../../webhook-setup.html)** — Multi-platform script generator (Linux, Unraid, Windows) to stream logs directly to LogWatchix webhooks.
 
 ---
 

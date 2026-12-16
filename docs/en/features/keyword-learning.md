@@ -2,13 +2,13 @@
 
 ![Keywords tab](../../../screenshots/log-to-llm-sentinel_rule_keywords.png)
 
-Sentinel keeps each rule's keywords and exclusions up to date by itself. The local AI acts as an **arbiter**: it reads what actually happens in the log, decides what to change, and every decision is checked against your data before it is applied. Every change is logged and can be undone in one click.
+LogWatchix keeps each rule's keywords and exclusions up to date by itself. The local AI acts as an **arbiter**: it reads what actually happens in the log, decides what to change, and every decision is checked against your data before it is applied. Every change is logged and can be undone in one click.
 
 ---
 
-## 1. What Sentinel watches, continuously
+## 1. What LogWatchix watches, continuously
 
-For every line a rule receives, Sentinel counts (no AI involved, very light):
+For every line a rule receives, LogWatchix counts (no AI involved, very light):
 
 * **Hits per keyword and per exclusion**, per day (kept 30 days).
 * **Blind spots**: error lines that no keyword catches — an explicit error level (syslog priority ≤ 3, JSON `level`, `ERROR`/`FATAL`/`CRIT`…) or a failure word (*failed*, *refused*, *unable*, *out of memory*…). Similar lines are grouped into one template (numbers, addresses, identifiers and timestamps are masked).

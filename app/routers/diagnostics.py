@@ -306,7 +306,7 @@ async def ssh_key_import(body: KeyImport):
 
 @router.get("/ssh/install")
 def ssh_install(platform: str = "linux", user: str = diag.DEFAULT_ACCOUNT, source: str = ""):
-    """source : adresses de Sentinel vues par le serveur ; la clé n'y sera acceptée que depuis elles (option from=)."""
+    """source : adresses de LogWatchix vues par le serveur ; la clé n'y sera acceptée que depuis elles (option from=)."""
     if platform not in ("linux", "unraid"):
         raise HTTPException(status_code=422, detail="platform: linux ou unraid")
     try:

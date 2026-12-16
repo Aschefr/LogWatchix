@@ -415,10 +415,10 @@ const SC_GUIDES = {
     homeassistant: [
         'Dans Home Assistant, ouvre ton <b>profil</b> (ton nom, en bas à gauche), onglet <b>Sécurité</b>, puis <b>Jetons d\'accès longue durée</b> &gt; <b>Créer un jeton</b>. Le compte doit être administrateur.',
         'Colle le jeton ci-dessous avec l\'adresse de Home Assistant, puis clique sur <b>Tester</b>.',
-        'C\'est tout : aucune automatisation à installer. Sentinel reçoit les <b>avertissements et les erreurs</b>, traces d\'exception comprises ; Home Assistant ne publie pas les autres niveaux par ce canal.',
+        'C\'est tout : aucune automatisation à installer. LogWatchix reçoit les <b>avertissements et les erreurs</b>, traces d\'exception comprises ; Home Assistant ne publie pas les autres niveaux par ce canal.',
     ],
     mqtt: [
-        'Indique l\'adresse de ton serveur MQTT (Mosquitto, le module de Home Assistant…) et ses identifiants s\'il en demande, puis clique sur <b>Tester</b> : Sentinel écoute 3 secondes et affiche les sujets actifs.',
+        'Indique l\'adresse de ton serveur MQTT (Mosquitto, le module de Home Assistant…) et ses identifiants s\'il en demande, puis clique sur <b>Tester</b> : LogWatchix écoute 3 secondes et affiche les sujets actifs.',
         'Choisis ce qu\'il faut suivre. <code>+</code> remplace un niveau, <code>#</code> remplace tout ce qui suit : <code>zigbee2mqtt/#</code>, <code>tele/+/LWT</code>.',
         'Chaque ligne reçue commence par son sujet. Les messages retenus sont ignorés : ce sont d\'anciens états, pas des événements. Évite <code>#</code> seul, souvent très bavard.',
     ],

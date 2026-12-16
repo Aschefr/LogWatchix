@@ -663,12 +663,12 @@ async def _run_session(session_id: int):
             db.close()
         fr = lang == "fr"
         if autopilot and not final_keywords:
-            title = f"[Sentinel] 🧭 Pilote automatique — aucun événement à analyser : {name}" if fr else f"[Sentinel] 🧭 Autopilot — nothing to analyze: {name}"
+            title = f"[LogWatchix] 🧭 Pilote automatique — aucun événement à analyser : {name}" if fr else f"[LogWatchix] 🧭 Autopilot — nothing to analyze: {name}"
             ap_lines = ap_lines + [ap.L_no_trigger(lang)]
         elif autopilot and not summary.get("refresh"):
-            title = f"[Sentinel] 🧭 Pilote automatique — règle prête : {name}" if fr else f"[Sentinel] 🧭 Autopilot — rule ready: {name}"
+            title = f"[LogWatchix] 🧭 Pilote automatique — règle prête : {name}" if fr else f"[LogWatchix] 🧭 Autopilot — rule ready: {name}"
         else:
-            title = f"[Sentinel] 🎓 Apprentissage terminé — {name}" if fr else f"[Sentinel] 🎓 Learning done — {name}"
+            title = f"[LogWatchix] 🎓 Apprentissage terminé — {name}" if fr else f"[LogWatchix] 🎓 Learning done — {name}"
         await kt.notify_changes(name, notify, result_changes, config, title=title, extra=ap_lines)
         app_logger.info("KeywordLearning", f"Session {session_id} terminée : {len(result_changes)} changement(s)"
                         + (f", pilote : {', '.join(ap_changes) or 'rien'}" if autopilot else ""))
@@ -780,7 +780,7 @@ def session_exchange_text(session_id: int) -> Optional[str]:
             log = {}
         if not isinstance(log, dict) or not (log.get("prompt") or log.get("profile_prompt")):
             return None
-        text = (f"Sentinel — apprentissage des mots-clés, session #{s.id} (règle {s.rule_id})\n"
+        text = (f"LogWatchix — apprentissage des mots-clés, session #{s.id} (règle {s.rule_id})\n"
                 f"Période : {s.period_start:%Y-%m-%d %H:%M} → {s.period_end:%Y-%m-%d %H:%M} UTC\n\n")
         if log.get("profile_prompt"):
             text += (f"=== Pilote automatique : extrait envoyé à l'IA ===\n{log['profile_prompt']}\n\n"

@@ -51,7 +51,7 @@ async function updateSystemStats() {
         applyMonitoring(stats.monitoring || null);
         applyQuiet(stats.quiet || null);
     } catch (e) {
-        // Sentinel ne répond pas : on ne prétend pas connaître l'état de la surveillance
+        // LogWatchix ne répond pas : on ne prétend pas connaître l'état de la surveillance
         applyMonitoring(null);
     }
 }
@@ -81,7 +81,7 @@ function applyMonitoring(state) {
         btn.setAttribute('aria-checked', 'mixed');
         btn.disabled = true;
         label.textContent = hT('header.monitoring_unknown', 'État inconnu');
-        btn.title = hT('header.monitoring_unknown_title', 'Sentinel ne répond pas : état de la surveillance inconnu.');
+        btn.title = hT('header.monitoring_unknown_title', 'LogWatchix ne répond pas : état de la surveillance inconnu.');
     } else if (state.paused) {
         btn.classList.add('is-paused');
         btn.setAttribute('aria-checked', 'false');
@@ -131,7 +131,7 @@ function applyQuiet(state) {
     btn.setAttribute('aria-checked', state ? String(state.on) : 'mixed');
     if (!state) {
         btn.classList.add('is-unknown');
-        btn.title = hT('header.monitoring_unknown_title', 'Sentinel ne répond pas : état de la surveillance inconnu.');
+        btn.title = hT('header.monitoring_unknown_title', 'LogWatchix ne répond pas : état de la surveillance inconnu.');
     } else if (state.on) {
         btn.classList.add('is-on');
         const since = state.since ? new Date(state.since).toLocaleString(headerLang(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';

@@ -70,7 +70,7 @@ def remove_password():
 def passkey_options(request: Request):
     def go(db):
         config = db.query(GlobalConfig).first()
-        name = (config.instance_name if config and config.instance_name else "") or "Sentinel"
+        name = (config.instance_name if config and config.instance_name else "") or "LogWatchix"
         return auth.registration_options(db, request.headers.get("origin"), name)
     return _run(go)
 

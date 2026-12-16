@@ -3,7 +3,7 @@
 Sans réponse, une alerte n'a pas de vraie gravité : elle attend (Analysis.ai_failed_at) au lieu de passer pour une info.
 Dès que l'IA répond, elle est analysée et notifiée si elle le mérite, avec la mention « analysée en différé ». Les
 répétitions d'un même événement reprennent le verdict déjà obtenu, sans nouvel appel. Si des alertes attendent depuis
-NOTICE_AFTER, un seul avis prévient que Sentinel est aveugle, et un autre annonce le retour de l'IA."""
+NOTICE_AFTER, un seul avis prévient que LogWatchix est aveugle, et un autre annonce le retour de l'IA."""
 import asyncio
 import html
 import json
@@ -38,7 +38,7 @@ def _send(subject: str, paragraphs: list, config: dict, severity: str) -> bool:
         body = "\n\n".join(paragraphs)
     else:
         body = "".join(f"<p>{html.escape(p)}</p>" for p in paragraphs)
-    # Sentinel ne peut plus juger les alertes : l'avis passe comme une alerte critique, mode discret compris
+    # LogWatchix ne peut plus juger les alertes : l'avis passe comme une alerte critique, mode discret compris
     return NotificationService().send(prefix + subject, body, config, kind="alert", severity=severity)
 
 

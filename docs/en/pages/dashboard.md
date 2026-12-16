@@ -2,7 +2,7 @@
 
 ![Dashboard](../../../screenshots/log-to-llm-sentinel_dashboard.png)
 
-The **Dashboard** is the home screen of Log-to-LLM Sentinel. It is a watch post: it first answers "is everything fine?", then shows only what needs an action.
+The **Dashboard** is the home screen of LogWatchix. It is a watch post: it first answers "is everything fine?", then shows only what needs an action.
 
 The page updates by itself every 15 seconds, and right away when you come back to its tab. An update never closes or moves what you are reading.
 
@@ -12,7 +12,7 @@ The page updates by itself every 15 seconds, and right away when you come back t
 The heading of the page, also shown in the browser tab:
 * **All good**: nothing needs attention.
 * **The list of problems** (e.g. *1 open alert · 1 silent source*): red when a critical alert is open, orange for anything else (an alert rated below critical, a silent source, an autopilot failure, an Ollama problem).
-* **Unknown state**: Sentinel stopped responding. The page never shows *All good* on old data, and offers **Retry**.
+* **Unknown state**: LogWatchix stopped responding. The page never shows *All good* on old data, and offers **Retry**.
 * **No source is being watched** or **Monitoring is off**: there is no rule yet, or every rule is disabled.
 
 Below it: the number of sources watched and under observation, and the time of the last analysis.

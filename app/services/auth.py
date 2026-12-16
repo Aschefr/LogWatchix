@@ -332,7 +332,7 @@ def clear_cookie_header() -> str:
 
 
 def is_https(headers, scheme: str) -> bool:
-    """Ce que voit le navigateur : derrière un reverse proxy HTTPS, Sentinel lui-même est joint en HTTP."""
+    """Ce que voit le navigateur : derrière un reverse proxy HTTPS, LogWatchix lui-même est joint en HTTP."""
     origin = headers.get("origin") or ""
     if origin.startswith("https://"):
         return True
@@ -342,7 +342,7 @@ def is_https(headers, scheme: str) -> bool:
 
 
 def cross_site(headers) -> bool:
-    """Requête qui modifie quelque chose envoyée par une autre page que Sentinel. Sec-Fetch-Site d'abord (tous les
+    """Requête qui modifie quelque chose envoyée par une autre page que LogWatchix. Sec-Fetch-Site d'abord (tous les
     navigateurs récents), sinon Origin comparé à l'hôte demandé. Sans l'un ni l'autre, ce n'est pas un navigateur, donc
     pas le cookie de quelqu'un d'autre."""
     site = headers.get("sec-fetch-site")
@@ -472,10 +472,10 @@ def registration_options(db, origin: Optional[str], user_name: str) -> dict:
     existing = db.query(AuthPasskey).filter(AuthPasskey.rp_id == rp_id).all()
     options = generate_registration_options(
         rp_id=rp_id,
-        rp_name="Log to LLM Sentinel",
+        rp_name="LogWatchix",
         user_id=_user_handle(db, state),
-        user_name=user_name or "Sentinel",
-        user_display_name=user_name or "Sentinel",
+        user_name=user_name or "LogWatchix",
+        user_display_name=user_name or "LogWatchix",
         authenticator_selection=AuthenticatorSelectionCriteria(
             resident_key=ResidentKeyRequirement.PREFERRED, user_verification=UserVerificationRequirement.PREFERRED),
         exclude_credentials=[PublicKeyCredentialDescriptor(id=b64url_decode(p.credential_id)) for p in existing],

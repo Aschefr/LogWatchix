@@ -1,5 +1,5 @@
 """
-Logger centralisé pour Log-to-LLM-Sentinel.
+Logger centralisé pour LogWatchix.
 Utilise debug() pour les logs verbeux (actifs uniquement si debug_mode = True en BDD).
 Utilise info() / warning() / error() pour les logs toujours affichés.
 
@@ -48,7 +48,7 @@ def log_size() -> int:
 
 
 def _write_file(line: str):
-    """Un disque plein ou un dossier en lecture seule ne doit jamais empêcher Sentinel de tourner."""
+    """Un disque plein ou un dossier en lecture seule ne doit jamais empêcher LogWatchix de tourner."""
     global _file_logger, _file_unavailable
     if _file_unavailable:
         return

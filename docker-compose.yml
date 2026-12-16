@@ -1,5 +1,5 @@
 # ==============================================================================
-# LOG TO LLM SENTINEL - UNIVERSAL CONFIGURATION
+# LOGWATCHIX - UNIVERSAL CONFIGURATION
 # ==============================================================================
 
 services:
@@ -29,7 +29,7 @@ services:
 
   # ==============================================================================
   # SYSTEM JOURNAL BRIDGE (OPTIONAL)
-  # This service exports binary Linux Systemd logs into text for Sentinel.
+  # This service exports binary Linux Systemd logs into text for LogWatchix.
   # No changes are required on your host system.
   # ==============================================================================
   system-journal-exporter:
@@ -45,7 +45,7 @@ services:
       - /var/log/journal:/var/log/journal:ro
       - /run/systemd/journal:/run/systemd/journal:ro
       - /etc/machine-id:/etc/machine-id:ro
-      # Writes the log stream to the shared folder with Sentinel
+      # Writes the log stream to the shared folder with LogWatchix
       - ./logs:/logs
     restart: unless-stopped
 
@@ -53,8 +53,8 @@ services:
   # DOCKER DIAGNOSTICS (OPTIONAL, READ-ONLY)
   # Lets the AI of the chat / investigation check container state, health,
   # restarts and logs itself. Only read requests go through the proxy:
-  # no start, stop, restart or exec. Sentinel never mounts the Docker socket.
-  # In Sentinel: Configuration > Diagnostics > http://docker-proxy:2375
+  # no start, stop, restart or exec. LogWatchix never mounts the Docker socket.
+  # In LogWatchix: Configuration > Diagnostics > http://docker-proxy:2375
   # ==============================================================================
   docker-proxy:
     image: tecnativa/docker-socket-proxy:v0.5.0
@@ -64,16 +64,16 @@ services:
       POST: 0
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-    # No "ports:" section: only Sentinel can reach it, through the compose network.
+    # No "ports:" section: only LogWatchix can reach it, through the compose network.
     restart: unless-stopped
 
   # ==============================================================================
   # WEB SEARCH (OPTIONAL)
   # Lets the AI of the chat and investigations search the web through a private
-  # SearXNG. Queries go to public search engines; Sentinel refuses those holding an
+  # SearXNG. Queries go to public search engines; LogWatchix refuses those holding an
   # address, a path or a machine name. Automatic alert analysis never uses it.
   # Start with: docker compose --profile web up -d
-  # In Sentinel: Configuration > Diagnostics > http://searxng:8080
+  # In LogWatchix: Configuration > Diagnostics > http://searxng:8080
   # ==============================================================================
   searxng:
     image: searxng/searxng:2026.7.6-556d08c39
@@ -87,7 +87,7 @@ services:
     cap_drop: [ALL]
     cap_add: [CHOWN, SETGID, SETUID]
     security_opt: ["no-new-privileges:true"]
-    # No "ports:" section: only Sentinel can reach it, through the compose network.
+    # No "ports:" section: only LogWatchix can reach it, through the compose network.
     restart: unless-stopped
 
   # ==============================================================================

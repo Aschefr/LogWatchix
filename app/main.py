@@ -49,8 +49,9 @@ def check_for_updates(current_version):
             return result
 
         url = "https://api.github.com/repos/Aschefr/log-to-llm-sentinel/releases/latest"
-        headers = {"User-Agent": "Log-to-LLM-Sentinel-App"}
-        with httpx.Client(headers=headers, timeout=5.0) as client:
+        headers = {"User-Agent": "LogWatchix-App"}
+        # follow_redirects : après un renommage du dépôt, GitHub répond 301 vers la nouvelle adresse
+        with httpx.Client(headers=headers, timeout=5.0, follow_redirects=True) as client:
             response = client.get(url)
             if response.status_code == 200:
                 release = response.json()
@@ -147,7 +148,7 @@ async def lifespan(app: FastAPI):
     watcher_task = asyncio.create_task(log_watcher.start())
     print("[Main] LogWatcher démarré en background")
 
-    # Sources que Sentinel lit lui-même : logs Docker, Home Assistant, MQTT
+    # Sources que LogWatchix lit lui-même : logs Docker, Home Assistant, MQTT
     from app.services.connected_sources import manager as source_manager
     source_manager.on_new_lines = orchestrator.handle_new_lines
     asyncio.create_task(source_manager.start())
@@ -325,7 +326,7 @@ async def lifespan(app: FastAPI):
     print("[Main] Arrêt propre terminé")
 
 
-app = FastAPI(title="Log-to-LLM-Sentinel", lifespan=lifespan)
+app = FastAPI(title="LogWatchix", lifespan=lifespan)
 # Connexion facultative (Configuration › Accès) : sans effet tant qu'elle n'est pas activée
 from app.auth_gate import AuthGate
 app.add_middleware(AuthGate)
@@ -429,7 +430,7 @@ def rule_page(request: Request, rule_id: int):
 @app.get("/login")
 def login_page(request: Request, next: str = "/"):
     from app.services import auth as auth_service
-    # Seulement un chemin de Sentinel : un lien de connexion ne doit pas pouvoir renvoyer ailleurs. Les navigateurs
+    # Seulement un chemin de LogWatchix : un lien de connexion ne doit pas pouvoir renvoyer ailleurs. Les navigateurs
     # retirent tabulations et retours à la ligne d'une adresse : « /<tab>/site » deviendrait « //site ».
     target = next if re.fullmatch(r"/(?![/\\])[^\x00-\x20\x7f\\]*", next) else "/"
     if not auth_service.is_enabled() or getattr(request.state, "auth_session", None):

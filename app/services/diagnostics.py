@@ -2,9 +2,9 @@
 Diagnostic en lecture seule de l'infrastructure, pour le chat et l'investigation :
 
 - Docker : via un proxy du socket Docker qui n'autorise que les requêtes de lecture
-  (ex. tecnativa/docker-socket-proxy avec CONTAINERS=1, POST=0). Sentinel ne monte jamais le socket.
-- Serveur : via SSH, avec une clé générée par Sentinel et limitée côté serveur à un script
-  (option `command=` d'authorized_keys). Sentinel ne transmet qu'un nom de contrôle d'une liste fermée.
+  (ex. tecnativa/docker-socket-proxy avec CONTAINERS=1, POST=0). LogWatchix ne monte jamais le socket.
+- Serveur : via SSH, avec une clé générée par LogWatchix et limitée côté serveur à un script
+  (option `command=` d'authorized_keys). LogWatchix ne transmet qu'un nom de contrôle d'une liste fermée.
 
 Les sorties sont bornées et les variables d'environnement des conteneurs ne sont jamais renvoyées.
 """
@@ -74,7 +74,7 @@ def ssh_link_details(link: DiagnosticLink) -> dict:
 
 
 def all_links(db, kind: Optional[str] = None) -> List[dict]:
-    """Connexions utilisables. Sans la clé de Sentinel, aucune connexion SSH ne peut servir."""
+    """Connexions utilisables. Sans la clé de LogWatchix, aucune connexion SSH ne peut servir."""
     rows = db.query(DiagnosticLink).order_by(DiagnosticLink.kind, DiagnosticLink.id).all()
     return [link_dict(r) for r in rows if (not kind or r.kind == kind) and (r.kind != "ssh" or key_path().exists())]
 
@@ -342,7 +342,7 @@ def import_key(private_key: str) -> str:
     if text.startswith(("ssh-", "ecdsa-", "sk-")) and "PRIVATE KEY" not in text:
         raise DiagnosticError(
             "c'est la clé publique, celle que le serveur autorise. Il faut la clé privée qui va avec : "
-            "le fichier data/ssh/sentinel_diag_ed25519 de l'autre Sentinel, par exemple "
+            "le fichier data/ssh/sentinel_diag_ed25519 de l'autre LogWatchix, par exemple "
             "/mnt/user/appdata/log-to-llm-sentinel/data/ssh/sentinel_diag_ed25519 sur Unraid")
     if "PRIVATE KEY-----" not in text or len(text) > 20000:
         raise DiagnosticError("colle la clé privée entière, de -----BEGIN à -----END")
@@ -356,7 +356,7 @@ def import_key(private_key: str) -> str:
         res = subprocess.run(["ssh-keygen", "-y", "-P", "", "-f", str(tmp)], capture_output=True, text=True, timeout=30)
         pub = res.stdout.strip()
         if res.returncode != 0 or not pub.startswith(("ssh-", "ecdsa-")):
-            raise DiagnosticError("clé illisible, ou protégée par une phrase de passe : Sentinel a besoin d'une clé sans phrase de passe")
+            raise DiagnosticError("clé illisible, ou protégée par une phrase de passe : LogWatchix a besoin d'une clé sans phrase de passe")
         if len(pub.split()) < 3:
             pub += " sentinel-diag"
         os.replace(tmp, key_path())
@@ -405,19 +405,19 @@ def host_fingerprint(host: str, port: int = 22) -> Optional[str]:
 
 # ── Script installé sur le serveur ──────────────────────────────────────────────
 
-DIAG_SCRIPT_VERSION = "4"  # à incrémenter à chaque modification du script : Sentinel signale un script à mettre à jour
+DIAG_SCRIPT_VERSION = "4"  # à incrémenter à chaque modification du script : LogWatchix signale un script à mettre à jour
 
 DIAG_SCRIPT = r'''#!/bin/bash
 # ══════════════════════════════════════════════════════════════════════════════
-# Log-to-LLM Sentinel — script de diagnostic en LECTURE SEULE
-# La clé SSH de Sentinel ne peut lancer que ce script (option command= de la clé).
-# Sentinel choisit un contrôle dans la liste ci-dessous, et rien d'autre :
+# LogWatchix — script de diagnostic en LECTURE SEULE
+# La clé SSH de LogWatchix ne peut lancer que ce script (option command= de la clé).
+# LogWatchix choisit un contrôle dans la liste ci-dessous, et rien d'autre :
 # aucune commande ici n'écrit, ne redémarre ni ne modifie quoi que ce soit.
 # ══════════════════════════════════════════════════════════════════════════════
 set -u
 SCRIPT_VERSION=@VERSION@
 
-# Contrôle demandé par Sentinel, par exemple « disk » ou « service nginx »
+# Contrôle demandé par LogWatchix, par exemple « disk » ou « service nginx »
 read -r -a ARGS <<< "${SSH_ORIGINAL_COMMAND:-help}"
 CHECK="${ARGS[0]:-help}"
 ARG="${ARGS[1]:-}"
@@ -436,7 +436,7 @@ no_systemd() {
   if [ -f /etc/unraid-version ]; then echo "Unraid n'utilise pas systemd : utiliser les contrôles syslog, array, processes ou les outils Docker."
   else echo "systemd indisponible sur ce système"; fi
 }
-# Retire du journal les connexions SSH de Sentinel lui-même
+# Retire du journal les connexions SSH de LogWatchix lui-même
 drop_own_ssh() {
   [ -n "$CLIENT_IP" ] || { cat "$1"; return; }
   local pids
@@ -468,7 +468,7 @@ case "$CHECK" in
   network)   ip -br addr 2>/dev/null | grep -vE "^(veth|$DOCKER_NET|vhost)"; echo; ip route 2>/dev/null | grep -vE "$DOCKER_NET" | head -n 20 ;;
   # 50 derniers messages du noyau, sans le bruit réseau de Docker
   kernel)    { dmesg -T 2>/dev/null || journalctl -k -n 400 --no-pager 2>/dev/null; } | grep -vE "$KERNEL_NOISE" | tail -n 50 ;;
-  # 100 dernières lignes du journal système, sans les connexions de Sentinel
+  # 100 dernières lignes du journal système, sans les connexions de LogWatchix
   syslog)    TMP=$(mktemp); trap 'rm -f "$TMP"' EXIT
              if [ -r /var/log/syslog ]; then tail -n 400 /var/log/syslog > "$TMP"
              elif has_systemd; then journalctl -n 400 --no-pager -o short-iso > "$TMP"
@@ -504,8 +504,8 @@ case "$CHECK" in
   nfs-exports) known_nfs_server "$ARG" || { echo "serveur NFS refusé : seulement un serveur cité dans /etc/fstab ou déjà monté"; exit 2; }
              if command -v showmount >/dev/null 2>&1; then timeout 10 showmount -e -- "$ARG" 2>&1 | head -n 40
              else echo "showmount indisponible sur ce serveur (paquet nfs-common ou nfs-utils)"; fi ;;
-  # Version de ce script (Sentinel signale quand il faut le recoller)
-  # Version de ce script et adresse d'où Sentinel se connecte (pour limiter la clé à cette adresse : option from=)
+  # Version de ce script (LogWatchix signale quand il faut le recoller)
+  # Version de ce script et adresse d'où LogWatchix se connecte (pour limiter la clé à cette adresse : option from=)
   version)   echo "sentinel-diag $SCRIPT_VERSION client ${CLIENT_IP:-?}" ;;
   *)         echo "Contrôles disponibles : overview disk memory load processes mounts network kernel syslog array failed-services service <nom> journal <nom> fstab nfs-exports <serveur>" ;;
 esac
@@ -517,7 +517,7 @@ def _script() -> str:
 
 
 def installed_script_info(cfg: dict) -> dict:
-    """Version du script installé (None si ancien script sans numéro) et adresse de Sentinel vue par le serveur
+    """Version du script installé (None si ancien script sans numéro) et adresse de LogWatchix vue par le serveur
     (depuis la version 4 ; None avant)."""
     out = run_host_check(cfg, "overview", _raw="version")
     m = re.match(r"^sentinel-diag (\S+)(?: client (\S+))?$", out.strip())
@@ -537,7 +537,7 @@ def installed_script_version(cfg: dict) -> Optional[str]:
 
 def check_source(source: Optional[str]) -> Optional[str]:
     """Adresses autorisées à utiliser la clé (option from= d'authorized_keys) : adresses IP ou réseaux CIDR, 4 au plus,
-    séparés par des virgules ou des espaces. Vide : pas de limite. Une clé copiée hors de Sentinel ne sert alors à rien
+    séparés par des virgules ou des espaces. Vide : pas de limite. Une clé copiée hors de LogWatchix ne sert alors à rien
     depuis une autre machine."""
     parts = [p for p in re.split(r"[,\s]+", (source or "").strip()) if p]
     if not parts:
@@ -559,7 +559,7 @@ def _key_options(command: str, source: Optional[str]) -> str:
 
 
 DEFAULT_ACCOUNT = "sentinel-diag"
-ACCOUNT_COMMENT = "Log-to-LLM Sentinel"
+ACCOUNT_COMMENT = "Log-to-LLM Sentinel"  # nom technique : reconnaît les comptes déjà créés sur les serveurs, ne pas renommer
 _ACCOUNT_RE = re.compile(r"^[a-z_][a-z0-9_-]{0,31}$")
 
 
@@ -572,11 +572,11 @@ def check_account(name: str) -> str:
 
 
 def _guarded(account: str, body: str, refusal: str) -> str:
-    """Runs body only on an account Sentinel created; the default name keeps working for older installs."""
+    """Runs body only on an account LogWatchix created; the default name keeps working for older installs."""
     if account == DEFAULT_ACCOUNT:
         return body
     return (
-        f"\n# 0. Vérification : le compte {account} doit avoir été créé par Sentinel\n"
+        f"\n# 0. Vérification : le compte {account} doit avoir été créé par LogWatchix\n"
         f"if id -u {account} >/dev/null 2>&1 && [ \"$(getent passwd {account} | cut -d: -f5)\" != '{ACCOUNT_COMMENT}' ]; then\n"
         f"  echo \"{refusal}\"\n"
         "else\n"
@@ -599,13 +599,13 @@ def install_snippet(platform: str, account: str = DEFAULT_ACCOUNT, source: Optio
         line = f'{_key_options("bash /boot/config/sentinel/sentinel-diag.sh", source)} {pub}'
         return (
             rule
-            + "# Log-to-LLM Sentinel — diagnostic serveur pour Unraid (6.9 ou plus récent)\n"
+            + "# LogWatchix — diagnostic serveur pour Unraid (6.9 ou plus récent)\n"
             "# À coller dans le terminal d'Unraid (root). Ce bloc :\n"
-            "#  1. autorise la clé de Sentinel à lancer UNIQUEMENT le script de contrôles,\n"
+            "#  1. autorise la clé de LogWatchix à lancer UNIQUEMENT le script de contrôles,\n"
             "#  2. installe ce script, en lecture seule, sur la clé USB d'Unraid.\n"
             "# Seules les étapes 1 et 2 modifient le serveur ; la suite est le contenu du script.\n"
             + rule
-            + "\n# 1. Clé de Sentinel, limitée au script (option restrict,command=)\n"
+            + "\n# 1. Clé de LogWatchix, limitée au script (option restrict,command=)\n"
             "#    sur la clé USB (restaurée par Unraid à chaque démarrage)…\n"
             "mkdir -p /boot/config/sentinel /boot/config/ssh/root\n"
             "touch /boot/config/ssh/root/authorized_keys\n"
@@ -621,7 +621,7 @@ def install_snippet(platform: str, account: str = DEFAULT_ACCOUNT, source: Optio
             "\n# 2. Script de contrôles : tout ce qui suit, jusqu'à SENTINEL_SCRIPT\n"
             "cat > /boot/config/sentinel/sentinel-diag.sh <<'SENTINEL_SCRIPT'\n"
             f"{_script()}SENTINEL_SCRIPT\n"
-            "\necho 'Sentinel : diagnostic installé. Utilisateur à renseigner : root'\n"
+            "\necho 'LogWatchix : diagnostic installé. Utilisateur à renseigner : root'\n"
         )
     u = check_account(account)
     line = f'{_key_options("/usr/local/bin/sentinel-diag", source)} {pub}'
@@ -629,7 +629,7 @@ def install_snippet(platform: str, account: str = DEFAULT_ACCOUNT, source: Optio
         "\n# 1. Utilisateur dédié, autorisé à lire les journaux système\n"
         f"sudo useradd --system --create-home --shell /bin/bash --comment '{ACCOUNT_COMMENT}' {u} 2>/dev/null || true\n"
         f"sudo usermod -aG systemd-journal,adm {u} 2>/dev/null || true\n"
-        "\n# 2. Clé de Sentinel, limitée au script (option restrict,command=)\n"
+        "\n# 2. Clé de LogWatchix, limitée au script (option restrict,command=)\n"
         f"sudo install -d -m 700 -o {u} -g {u} /home/{u}/.ssh\n"
         f"echo '{line}' | sudo tee /home/{u}/.ssh/authorized_keys >/dev/null\n"
         f"sudo chown {u}: /home/{u}/.ssh/authorized_keys\n"
@@ -638,18 +638,18 @@ def install_snippet(platform: str, account: str = DEFAULT_ACCOUNT, source: Optio
         "sudo tee /usr/local/bin/sentinel-diag >/dev/null <<'SENTINEL_SCRIPT'\n"
         f"{_script()}SENTINEL_SCRIPT\n"
         "sudo chmod 755 /usr/local/bin/sentinel-diag\n"
-        f"\necho 'Sentinel : diagnostic installé. Utilisateur à renseigner : {u}'\n"
+        f"\necho 'LogWatchix : diagnostic installé. Utilisateur à renseigner : {u}'\n"
     )
     return (
         rule
-        + "# Log-to-LLM Sentinel — diagnostic serveur pour Linux (Debian, Ubuntu…)\n"
+        + "# LogWatchix — diagnostic serveur pour Linux (Debian, Ubuntu…)\n"
         "# À coller dans un terminal du serveur. Ce bloc :\n"
         f"#  1. crée l'utilisateur système {u} (sans mot de passe ni sudo),\n"
-        "#  2. autorise la clé de Sentinel à lancer UNIQUEMENT le script de contrôles,\n"
+        "#  2. autorise la clé de LogWatchix à lancer UNIQUEMENT le script de contrôles,\n"
         "#  3. installe ce script, en lecture seule : /usr/local/bin/sentinel-diag.\n"
         "# Seules les étapes 1 à 3 modifient le serveur ; la suite est le contenu du script.\n"
         + rule
-        + _guarded(u, body, f"Sentinel : le compte {u} existe déjà et n'a pas été créé par Sentinel. Rien n'a été modifié : choisis un autre nom dans Sentinel.")
+        + _guarded(u, body, f"LogWatchix : le compte {u} existe déjà et n'a pas été créé par LogWatchix. Rien n'a été modifié : choisis un autre nom dans LogWatchix.")
     )
 
 
@@ -659,10 +659,10 @@ def uninstall_snippet(platform: str, account: str = DEFAULT_ACCOUNT) -> str:
     if platform == "unraid":
         return (
             rule
-            + "# Log-to-LLM Sentinel — retrait du diagnostic serveur pour Unraid\n"
-            "# À coller dans le terminal d'Unraid (root). Retire la clé de Sentinel et son script.\n"
+            + "# LogWatchix — retrait du diagnostic serveur pour Unraid\n"
+            "# À coller dans le terminal d'Unraid (root). Retire la clé de LogWatchix et son script.\n"
             + rule
-            + "# 1. Clé de Sentinel : retirée de la clé USB et de la session en cours\n"
+            + "# 1. Clé de LogWatchix : retirée de la clé USB et de la session en cours\n"
             "[ -f /boot/config/ssh/root/authorized_keys ] && sed -i '/sentinel-diag/d' /boot/config/ssh/root/authorized_keys\n"
             "if [ -f /root/.ssh/authorized_keys ] && [ ! /root/.ssh/authorized_keys -ef /boot/config/ssh/root/authorized_keys ]; then\n"
             "  sed -i '/sentinel-diag/d' /root/.ssh/authorized_keys\n"
@@ -670,24 +670,24 @@ def uninstall_snippet(platform: str, account: str = DEFAULT_ACCOUNT) -> str:
             "# 2. Script de contrôles\n"
             "rm -f /boot/config/sentinel/sentinel-diag.sh\n"
             "rmdir /boot/config/sentinel 2>/dev/null\n"
-            "echo 'Sentinel : accès retiré.'\n"
+            "echo 'LogWatchix : accès retiré.'\n"
         )
     u = check_account(account)
     body = (
-        "# 1. Clé de Sentinel (retirée en premier : plus aucune connexion possible)\n"
+        "# 1. Clé de LogWatchix (retirée en premier : plus aucune connexion possible)\n"
         f"sudo rm -f /home/{u}/.ssh/authorized_keys\n"
         "# 2. Script de contrôles\n"
         "sudo rm -f /usr/local/bin/sentinel-diag\n"
         "# 3. Utilisateur dédié et son dossier personnel\n"
         f"sudo userdel -r {u} 2>/dev/null || true\n"
-        "echo 'Sentinel : accès retiré.'\n"
+        "echo 'LogWatchix : accès retiré.'\n"
     )
     return (
         rule
-        + "# Log-to-LLM Sentinel — retrait du diagnostic serveur pour Linux\n"
-        "# À coller dans un terminal du serveur. Retire la clé de Sentinel, son script et son utilisateur.\n"
+        + "# LogWatchix — retrait du diagnostic serveur pour Linux\n"
+        "# À coller dans un terminal du serveur. Retire la clé de LogWatchix, son script et son utilisateur.\n"
         + rule
-        + _guarded(u, body, f"Sentinel : le compte {u} n'a pas été créé par Sentinel. Rien n'a été retiré.")
+        + _guarded(u, body, f"LogWatchix : le compte {u} n'a pas été créé par LogWatchix. Rien n'a été retiré.")
     )
 
 

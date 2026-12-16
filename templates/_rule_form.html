@@ -116,9 +116,9 @@
                 <details class="diag-howto" open>
                     <summary data-i18n="sources.guide_title">Guide de connexion</summary>
                     <div class="diag-howto-body"><ol class="rs-steps">
-                        <li data-i18n-html="sources.docker_step1">Sentinel lit les logs d'un conteneur par un <b>proxy Docker en lecture seule</b>. Il n'a accès à rien d'autre et ne peut rien modifier. Tu peux réutiliser le proxy du diagnostic.</li>
+                        <li data-i18n-html="sources.docker_step1">LogWatchix lit les logs d'un conteneur par un <b>proxy Docker en lecture seule</b>. Il n'a accès à rien d'autre et ne peut rien modifier. Tu peux réutiliser le proxy du diagnostic.</li>
                         <li data-i18n-html="sources.docker_step2">Choisis la connexion, puis le conteneur à surveiller. Une règle par conteneur.</li>
-                        <li data-i18n-html="sources.docker_step3">La lecture commence à l'enregistrement de la règle. Après un redémarrage, de Sentinel ou du conteneur, elle reprend où elle s'était arrêtée.</li>
+                        <li data-i18n-html="sources.docker_step3">La lecture commence à l'enregistrement de la règle. Après un redémarrage, de LogWatchix ou du conteneur, elle reprend où elle s'était arrêtée.</li>
                     </ol></div>
                 </details>
                 <p class="form-hint hidden" id="rs-docker-none"><span data-i18n="sources.docker_none">Aucun proxy Docker n'est configuré pour l'instant.</span> <a href="/config#diagnostic" target="_blank" rel="noopener" data-i18n="sources.docker_setup">Le configurer dans un nouvel onglet</a></p>
@@ -139,7 +139,7 @@
                     <div class="diag-howto-body"><ol class="rs-steps">
                         <li data-i18n-html="sources.hass_step1">Dans Home Assistant, ouvre ton <b>profil</b> (ton nom, en bas à gauche), onglet <b>Sécurité</b>, puis <b>Jetons d'accès longue durée</b> &gt; <b>Créer un jeton</b>. Le compte doit être administrateur.</li>
                         <li data-i18n-html="sources.hass_step2">Colle le jeton ci-dessous avec l'adresse de Home Assistant, puis clique sur <b>Tester</b>.</li>
-                        <li data-i18n-html="sources.hass_step3">C'est tout : aucune automatisation à installer. Sentinel reçoit les <b>avertissements et les erreurs</b>, traces d'exception comprises ; Home Assistant ne publie pas les autres niveaux par ce canal.</li>
+                        <li data-i18n-html="sources.hass_step3">C'est tout : aucune automatisation à installer. LogWatchix reçoit les <b>avertissements et les erreurs</b>, traces d'exception comprises ; Home Assistant ne publie pas les autres niveaux par ce canal.</li>
                     </ol></div>
                 </details>
                 <div id="rs-homeassistant-pick" class="rs-pick">
@@ -157,7 +157,7 @@
                 <details class="diag-howto" open>
                     <summary data-i18n="sources.guide_title">Guide de connexion</summary>
                     <div class="diag-howto-body"><ol class="rs-steps">
-                        <li data-i18n-html="sources.mqtt_step1">Indique l'adresse de ton serveur MQTT (Mosquitto, le module de Home Assistant…) et ses identifiants s'il en demande, puis clique sur <b>Tester</b> : Sentinel écoute 3 secondes et affiche les sujets actifs.</li>
+                        <li data-i18n-html="sources.mqtt_step1">Indique l'adresse de ton serveur MQTT (Mosquitto, le module de Home Assistant…) et ses identifiants s'il en demande, puis clique sur <b>Tester</b> : LogWatchix écoute 3 secondes et affiche les sujets actifs.</li>
                         <li data-i18n-html="sources.mqtt_step2">Choisis ce qu'il faut suivre. <code>+</code> remplace un niveau, <code>#</code> remplace tout ce qui suit : <code>zigbee2mqtt/#</code>, <code>tele/+/LWT</code>.</li>
                         <li data-i18n-html="sources.mqtt_step3">Chaque ligne reçue commence par son sujet. Les messages retenus sont ignorés : ce sont d'anciens états, pas des événements. Évite <code>#</code> seul, souvent très bavard.</li>
                     </ol></div>

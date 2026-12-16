@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Log to LLM Sentinel Configurator</title>
+    <title>LogWatchix Configurator</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
@@ -305,14 +305,14 @@
         <!-- Config Section -->
         <div class="config-panel">
             <div class="header">
-                <h1>Log to LLM Sentinel Configurator</h1>
+                <h1>LogWatchix Configurator</h1>
                 <p>Generate your custom <code>docker-compose.yml</code></p>
             </div>
 
             <div class="card">
                 <div class="card-title">🖥️ Platform</div>
                 <div class="form-group">
-                    <label for="platform">Where will Sentinel run?</label>
+                    <label for="platform">Where will LogWatchix run?</label>
                     <select id="platform" onchange="generate()">
                         <option value="compose">Linux / NAS / VPS (docker compose)</option>
                         <option value="unraid">Unraid (Community Applications)</option>
@@ -329,7 +329,7 @@
                 <div class="toggle-group">
                     <div class="toggle-info">
                         <h4>Host Journal Bridge</h4>
-                        <p>Export binary Systemd logs to Sentinel as text.</p>
+                        <p>Export binary Systemd logs to LogWatchix as text.</p>
                     </div>
                     <label class="switch">
                         <input type="checkbox" id="enable_journal" checked onchange="generate()">
@@ -360,7 +360,7 @@
                         <span class="slider"></span>
                     </label>
                 </div>
-                <p class="hint">Server diagnostics (disk, memory, network shares, services) are set up later from Sentinel: <b>Configuration › Diagnostics</b> generates a restricted SSH key and the block to paste on your server.</p>
+                <p class="hint">Server diagnostics (disk, memory, network shares, services) are set up later from LogWatchix: <b>Configuration › Diagnostics</b> generates a restricted SSH key and the block to paste on your server.</p>
             </div>
 
             <div class="card" id="volumes-card">
@@ -441,10 +441,10 @@
         }
 
         const UNRAID_STEPS = (docker) => `# ===================================================
-# LOG TO LLM SENTINEL ON UNRAID
+# LOGWATCHIX ON UNRAID
 # ===================================================
 
-1. Apps tab: search "Log-to-LLM-Sentinel", Install.
+1. Apps tab: search "LogWatchix", Install.
    - Default paths: /var/log (system logs) and
      /var/lib/docker/containers (container logs).
    - Other logs: add a Path to the template, then
@@ -461,21 +461,21 @@
       Network type: sentinel.
       Keep CONTAINERS=1 and POST=0.
       Do NOT publish its port.
-   c. Edit the Log-to-LLM-Sentinel container:
+   c. Edit the LogWatchix container:
       Network type: sentinel.
-   d. Sentinel > Configuration > Diagnostics,
+   d. LogWatchix > Configuration > Diagnostics,
       "How to set it up?" > Unraid tab: the address
         http://dockersocket:2375
       is filled in, click "Test and save".
 ` : '') + `
 ${docker ? '3' : '2'}. Server diagnostics (optional):
-   Sentinel > Configuration > Diagnostics >
+   LogWatchix > Configuration > Diagnostics >
    "Add a server" > "Unraid", paste the block
    in the Unraid terminal. User: root.
    Requires SSH (Settings > Management Access).
 
 ${docker ? '4' : '3'}. Ollama: set your Ollama address in
-   Sentinel > Configuration > Ollama
+   LogWatchix > Configuration > Ollama
    (e.g. http://<unraid-ip>:11434).
 `;
 
@@ -498,7 +498,7 @@ ${docker ? '4' : '3'}. Ollama: set your Ollama address in
             const internalOllamaOpts = document.getElementById('internal-ollama-options');
             internalOllamaOpts.style.display = (ollamaMode === 'internal') ? 'block' : 'none';
 
-            let yaml = `# ==============================================================================\n# LOG TO LLM SENTINEL - UNIVERSAL CONFIGURATION\n# ==============================================================================\n\nservices:\n  sentinel:\n    image: aschefr/log-to-llm-sentinel:latest\n    container_name: log-to-llm-sentinel\n    ports:\n      - ${port}:10911 # Web interface access\n      - 10514:514/udp # Syslog receiver (optional)\n    volumes:\n      # 1. MANDATORY: Application data (database, settings, history)\n      # WARNING: DO NOT REMOVE THIS VOLUME!\n      - ./data:/app/data\n      # 2. Shared logs folder (used for binary log exports and temp files)\n      - ./logs:/logs\n`;
+            let yaml = `# ==============================================================================\n# LOGWATCHIX - UNIVERSAL CONFIGURATION\n# ==============================================================================\n\nservices:\n  sentinel:\n    image: aschefr/log-to-llm-sentinel:latest\n    container_name: log-to-llm-sentinel\n    ports:\n      - ${port}:10911 # Web interface access\n      - 10514:514/udp # Syslog receiver (optional)\n    volumes:\n      # 1. MANDATORY: Application data (database, settings, history)\n      # WARNING: DO NOT REMOVE THIS VOLUME!\n      - ./data:/app/data\n      # 2. Shared logs folder (used for binary log exports and temp files)\n      - ./logs:/logs\n`;
 
             const hosts = document.querySelectorAll('.v-host');
             const names = document.querySelectorAll('.v-name');
@@ -520,19 +520,19 @@ ${docker ? '4' : '3'}. Ollama: set your Ollama address in
             yaml += `    environment:\n      - PYTHONUNBUFFERED=1\n      # IMPORTANT: List all container paths that the UI file browser should explore.\n      # If you add another folder mount, don't forget to add it to this list as well!\n      - SENTINEL_BROWSE_ROOTS=${roots.join(',')}\n    restart: unless-stopped\n`;
 
             if (enableJournal) {
-                yaml += `\n  # ==============================================================================\n  # SYSTEM JOURNAL BRIDGE (OPTIONAL)\n  # This service exports binary Linux Systemd logs into text for Sentinel.\n  # No changes are required on your host system.\n  # ==============================================================================\n  system-journal-exporter:\n    image: ubuntu:24.04\n    container_name: log-to-llm-sentinel-journal-bridge\n    # bash would be process 1 and ignore the stop signal: each update would wait 10 s, then Docker kills it\n    init: true\n    command: |\n      bash -c "apt-get update && apt-get install -y systemd && \\ \n               journalctl -f -n 100 > /logs/host_system_journal.log"\n    volumes:\n      # Necessary mount points to access the host's system journal\n      - /var/log/journal:/var/log/journal:ro\n      - /run/systemd/journal:/run/systemd/journal:ro\n      - /etc/machine-id:/etc/machine-id:ro\n      # Writes the log stream to the shared folder with Sentinel\n      - ./logs:/logs\n    restart: unless-stopped\n`;
+                yaml += `\n  # ==============================================================================\n  # SYSTEM JOURNAL BRIDGE (OPTIONAL)\n  # This service exports binary Linux Systemd logs into text for LogWatchix.\n  # No changes are required on your host system.\n  # ==============================================================================\n  system-journal-exporter:\n    image: ubuntu:24.04\n    container_name: log-to-llm-sentinel-journal-bridge\n    # bash would be process 1 and ignore the stop signal: each update would wait 10 s, then Docker kills it\n    init: true\n    command: |\n      bash -c "apt-get update && apt-get install -y systemd && \\ \n               journalctl -f -n 100 > /logs/host_system_journal.log"\n    volumes:\n      # Necessary mount points to access the host's system journal\n      - /var/log/journal:/var/log/journal:ro\n      - /run/systemd/journal:/run/systemd/journal:ro\n      - /etc/machine-id:/etc/machine-id:ro\n      # Writes the log stream to the shared folder with LogWatchix\n      - ./logs:/logs\n    restart: unless-stopped\n`;
             }
 
             if (dockerDiag) {
-                yaml += `\n  # ==============================================================================\n  # DOCKER DIAGNOSTICS (OPTIONAL, READ-ONLY)\n  # Lets the AI check container state, health, restarts and logs.\n  # Only read requests go through: no start, stop, restart or exec.\n  # In Sentinel: Configuration > Diagnostics > Docker proxy address = http://docker-proxy:2375\n  # ==============================================================================\n  docker-proxy:\n    image: tecnativa/docker-socket-proxy:v0.5.0\n    container_name: sentinel-docker-proxy\n    environment:\n      CONTAINERS: 1\n      POST: 0\n    volumes:\n      - /var/run/docker.sock:/var/run/docker.sock:ro\n    # No "ports:" section: only Sentinel can reach it, through the compose network.\n    restart: unless-stopped\n`;
+                yaml += `\n  # ==============================================================================\n  # DOCKER DIAGNOSTICS (OPTIONAL, READ-ONLY)\n  # Lets the AI check container state, health, restarts and logs.\n  # Only read requests go through: no start, stop, restart or exec.\n  # In LogWatchix: Configuration > Diagnostics > Docker proxy address = http://docker-proxy:2375\n  # ==============================================================================\n  docker-proxy:\n    image: tecnativa/docker-socket-proxy:v0.5.0\n    container_name: sentinel-docker-proxy\n    environment:\n      CONTAINERS: 1\n      POST: 0\n    volumes:\n      - /var/run/docker.sock:/var/run/docker.sock:ro\n    # No "ports:" section: only LogWatchix can reach it, through the compose network.\n    restart: unless-stopped\n`;
             }
 
             if (webSearch) {
-                yaml += `\n  # ==============================================================================\n  # WEB SEARCH (OPTIONAL)\n  # In Sentinel: Configuration > Diagnostics > http://searxng:8080\n  # ==============================================================================\n  searxng:\n    image: searxng/searxng:2026.7.6-556d08c39\n    container_name: sentinel-searxng\n    environment:\n      - SEARXNG_SECRET=\${SEARXNG_SECRET:-log-to-llm-sentinel-private-instance}\n    configs:\n      - source: searxng_settings\n        target: /etc/searxng/settings.yml\n    cap_drop: [ALL]\n    cap_add: [CHOWN, SETGID, SETUID]\n    security_opt: ["no-new-privileges:true"]\n    # No "ports:" section: only Sentinel can reach it.\n    restart: unless-stopped\n`;
+                yaml += `\n  # ==============================================================================\n  # WEB SEARCH (OPTIONAL)\n  # In LogWatchix: Configuration > Diagnostics > http://searxng:8080\n  # ==============================================================================\n  searxng:\n    image: searxng/searxng:2026.7.6-556d08c39\n    container_name: sentinel-searxng\n    environment:\n      - SEARXNG_SECRET=\${SEARXNG_SECRET:-log-to-llm-sentinel-private-instance}\n    configs:\n      - source: searxng_settings\n        target: /etc/searxng/settings.yml\n    cap_drop: [ALL]\n    cap_add: [CHOWN, SETGID, SETUID]\n    security_opt: ["no-new-privileges:true"]\n    # No "ports:" section: only LogWatchix can reach it.\n    restart: unless-stopped\n`;
             }
 
             if (ollamaMode === 'internal') {
-                yaml += `\n  # ==============================================================================\n  # OPTIONAL: OLLAMA LOCAL AI SERVER\n  # In Sentinel: Configuration > Ollama, http://ollama:11434\n  # ==============================================================================\n  ollama:\n    image: ollama/ollama:latest\n    container_name: ollama-server\n    ports:\n      - "11434:11434"\n    volumes:\n      - ./ollama_data:/root/.ollama\n    environment:\n      - OLLAMA_KV_CACHE_TYPE=q8_0\n`;
+                yaml += `\n  # ==============================================================================\n  # OPTIONAL: OLLAMA LOCAL AI SERVER\n  # In LogWatchix: Configuration > Ollama, http://ollama:11434\n  # ==============================================================================\n  ollama:\n    image: ollama/ollama:latest\n    container_name: ollama-server\n    ports:\n      - "11434:11434"\n    volumes:\n      - ./ollama_data:/root/.ollama\n    environment:\n      - OLLAMA_KV_CACHE_TYPE=q8_0\n`;
                 if (ollamaGpu) {
                     yaml += `    # Enables Nvidia GPU acceleration\n    deploy:\n      resources:\n        reservations:\n          devices:\n            - driver: nvidia\n              count: 1\n              capabilities: [gpu]\n`;
                 }

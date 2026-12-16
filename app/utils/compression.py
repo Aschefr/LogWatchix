@@ -36,7 +36,7 @@ def _estimate_tokens(text: str, chars_per_token: float = 3.5) -> int:
 
 
 # ── Résumé ancré ─────────────────────────────────────────────────────────────
-# Mesuré le 2026-11-08 (ai-bench/COMPACTION.md, conversation Sentinel, 3 compactions successives, 10 faits sondés) :
+# Mesuré le 2026-11-08 (ai-bench/COMPACTION.md, conversation LogWatchix, 3 compactions successives, 10 faits sondés) :
 # 9, 10, 10 faits gardés avec qwen3.8:27b et 9, 8, 8 avec gemma4:e4b, contre 3 à 8 pour les anciens modes « résumé »
 # (600 à 1 100 caractères quelle que soit la conversation) et « compacter » (grossissait à chaque passage).
 # Même méthode qu'Alanbix : le résumé précédent est fusionné avec les messages qui sortent du contexte, les deux derniers

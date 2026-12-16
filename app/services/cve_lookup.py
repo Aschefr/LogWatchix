@@ -1,6 +1,6 @@
 """
 Fiche d'un CVE tirée de la base officielle NVD : description, score, exploitation active (catalogue KEV de la CISA),
-versions touchées. Sentinel repère lui-même l'identifiant dans la ligne : seul ce numéro sort de chez toi.
+versions touchées. LogWatchix repère lui-même l'identifiant dans la ligne : seul ce numéro sort de chez toi.
 
 Une ligne de log peut citer n'importe quel CVE, un attaquant aussi : la fiche informe et ne change jamais la gravité.
 """

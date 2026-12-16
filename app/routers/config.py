@@ -377,8 +377,8 @@ def test_smtp():
         # Envoie un email de test vers smtp_user (comportement existant)
         notifier = NotificationService()
         lang = cfg.get("site_lang", "fr")
-        subject = "[Log to LLM Sentinel] Test SMTP"
-        body = "<p>This is a test email sent by Log-to-LLM-Sentinel.</p>" if lang == "en" else "<p>Ceci est un email de test envoyé par Log-to-LLM-Sentinel.</p>"
+        subject = "[LogWatchix] Test SMTP"
+        body = "<p>This is a test email sent by LogWatchix.</p>" if lang == "en" else "<p>Ceci est un email de test envoyé par LogWatchix.</p>"
         ok = notifier._send_smtp(subject, body, cfg, to_email=cfg.get("smtp_recipient") or cfg.get("smtp_user") or None)
 
         if not ok:
@@ -408,8 +408,8 @@ def test_apprise():
         from app.services.notification_service import NotificationService
         notifier = NotificationService()
         lang = cfg.get("site_lang", "fr")
-        subject = "Test Apprise Log to LLM Sentinel"
-        body = "This is a Log to LLM Sentinel configuration test" if lang == "en" else "Ceci est un test de configuration Log to LLM Sentinel"
+        subject = "Test Apprise LogWatchix"
+        body = "This is a LogWatchix configuration test" if lang == "en" else "Ceci est un test de configuration LogWatchix"
         
         ok = notifier._send_apprise(subject, body, cfg)
         if not ok:
@@ -436,8 +436,8 @@ def test_discord():
         from app.services.notification_service import NotificationService
         notifier = NotificationService()
         lang = cfg.get("site_lang", "fr")
-        subject = "Test Discord Log to LLM Sentinel"
-        body = "This is a Log to LLM Sentinel configuration test" if lang == "en" else "Ceci est un test de configuration Log to LLM Sentinel"
+        subject = "Test Discord LogWatchix"
+        body = "This is a LogWatchix configuration test" if lang == "en" else "Ceci est un test de configuration LogWatchix"
         
         ok = notifier._send_discord(subject, body, cfg)
         if not ok:

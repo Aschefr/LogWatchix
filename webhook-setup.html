@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sentinel | Assistant Webhook v5</title>
+    <title>LogWatchix | Assistant Webhook v5</title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -147,7 +147,7 @@
     <div class="container">
         <div class="header">
             <h1 data-i18n="header_title">Assistant Webhook</h1>
-            <p data-i18n="header_subtitle">Exportez vos logs vers Sentinel en temps réel.</p>
+            <p data-i18n="header_subtitle">Exportez vos logs vers LogWatchix en temps réel.</p>
         </div>
 
         <div class="step active" id="step-0">
@@ -203,7 +203,7 @@
         <div class="step" id="step-3">
             <div class="step-header">
                 <div class="step-num">3</div>
-                <h3 data-i18n="step3_title">Sentinel</h3>
+                <h3 data-i18n="step3_title">LogWatchix</h3>
             </div>
             <p style="font-size: 0.8rem; color: var(--warning); margin-bottom: 0.5rem;" data-i18n="step3_warning"></p>
             <input type="text" id="webhook-url" placeholder="http://..." oninput="validateWebhook()">
@@ -237,7 +237,7 @@
         const i18n = {
             fr: {
                 header_title: "Assistant Webhook",
-                header_subtitle: "Exportez vos logs vers Sentinel en temps réel.",
+                header_subtitle: "Exportez vos logs vers LogWatchix en temps réel.",
                 step0_title: "Plateforme",
                 platform_unraid: "Unraid",
                 platform_linux: "Linux / Docker",
@@ -250,7 +250,7 @@
                 type_docker: "🐳 Docker Logs",
                 placeholder_results: "Collez le résultat ici...",
                 btn_generate: "Générer",
-                step3_title: "Sentinel",
+                step3_title: "LogWatchix",
                 step3_warning: "Collez uniquement l'URL (ex: http://...), pas la commande curl entière.",
                 step4_title: "Installation & Santé",
                 final_start: "🚀 Script de transfert",
@@ -260,7 +260,7 @@
             },
             en: {
                 header_title: "Webhook Assistant",
-                header_subtitle: "Forward logs to Sentinel in real-time.",
+                header_subtitle: "Forward logs to LogWatchix in real-time.",
                 step0_title: "Platform",
                 platform_unraid: "Unraid",
                 platform_linux: "Linux / Docker",
@@ -273,7 +273,7 @@
                 type_docker: "🐳 Docker Logs",
                 placeholder_results: "Paste results here...",
                 btn_generate: "Generate",
-                step3_title: "Sentinel",
+                step3_title: "LogWatchix",
                 step3_warning: "Paste only the URL (ex: http://...), not the entire curl command.",
                 step4_title: "Installation & Health",
                 final_start: "🚀 Forwarding Script",
@@ -430,13 +430,13 @@
             if (state.platform === 'windows') {
                 start.innerText = `$webhook = "${state.webhook}"\n$logPath = "${state.log}"\nGet-Content -Path $logPath -Wait -Tail 1 | ForEach-Object {\n    $body = @{ lines = @($_) } | ConvertTo-Json\n    Invoke-RestMethod -Uri $webhook -Method Post -ContentType "application/json" -Body $body\n}`;
                 stop.innerText = "# Close PowerShell window.";
-                health.innerText = `# Health Check\nGet-Process powershell | Where-Object { $_.MainWindowTitle -match "Sentinel" }`;
+                health.innerText = `# Health Check\nGet-Process powershell | Where-Object { $_.MainWindowTitle -match "LogWatchix" }`;
             } else {
                 const streamCmd = state.logType === 'docker' ? `docker logs -f "${state.log}"` : `tail -F "${state.log}"`;
                 start.innerText = `#!/bin/bash\n# Forwarder\n${streamCmd} | while read -r LINE; do\n  ESCAPED=\$(echo "\$LINE" | sed 's/"/\\\\"/g')\n  curl -s -X POST -H "Content-Type: application/json" -d "{\\"lines\\": [\\"\$ESCAPED\\"]}" "${state.webhook}"\ndone`;
                 stop.innerText = `#!/bin/bash\npkill -f "api/webhook/logs"\necho "Stopped."`;
                 
-                health.innerText = `#!/bin/bash\necho "--- 🏥 SENTINEL HEALTH CHECK ---"\n# On cherche tous les processus de flux actifs (tail ou docker logs)\nPROCS=$(ps -ef | grep -E "tail -F|docker logs -f" | grep -v grep)\nif [ -z "$PROCS" ]; then echo "❌ Aucun script actif."; else\n  echo "$PROCS" | while read -r line; do\n    # Extraction intelligente de la source\n    SOURCE=$(echo "$line" | sed -nE 's/.*(tail -F|docker logs -f) ([^ ]+).*/\\1 \\2/p')\n    echo "✅ Actif : $SOURCE"\n  done\nfi`;
+                health.innerText = `#!/bin/bash\necho "--- 🏥 LOGWATCHIX HEALTH CHECK ---"\n# On cherche tous les processus de flux actifs (tail ou docker logs)\nPROCS=$(ps -ef | grep -E "tail -F|docker logs -f" | grep -v grep)\nif [ -z "$PROCS" ]; then echo "❌ Aucun script actif."; else\n  echo "$PROCS" | while read -r line; do\n    # Extraction intelligente de la source\n    SOURCE=$(echo "$line" | sed -nE 's/.*(tail -F|docker logs -f) ([^ ]+).*/\\1 \\2/p')\n    echo "✅ Actif : $SOURCE"\n  done\nfi`;
             }
         }
 

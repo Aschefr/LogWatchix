@@ -2,7 +2,7 @@
 
 ![Rules](../../../screenshots/log-to-llm-sentinel_rules.png)
 
-The **Rules** entry is where you watch and configure everything Sentinel monitors. It replaces the former *Rules* and *Monitor* pages: an overview lists every rule, and each rule has its own page with tabs.
+The **Rules** entry is where you watch and configure everything LogWatchix monitors. It replaces the former *Rules* and *Monitor* pages: an overview lists every rule, and each rule has its own page with tabs.
 
 ---
 

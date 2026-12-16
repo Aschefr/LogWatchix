@@ -7,7 +7,7 @@ A log that stops is a problem too: a crashed application, a stuck service, a sto
 ---
 
 ## 1. How It Works
-* **Background check**: every 5 minutes, Sentinel compares the current time with the last line received by each enabled rule.
+* **Background check**: every 5 minutes, LogWatchix compares the current time with the last line received by each enabled rule.
 * **Notification**: past the rule's limit, one notification goes out through your [configured method](../pages/configuration.md). It says when the last line arrived. Nothing else is sent until lines come back and the source goes silent again.
 * **No AI involved**: this check makes no call to the model.
 

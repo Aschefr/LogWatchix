@@ -1,6 +1,6 @@
 # Guide de Publication d'une Release (BUILD_GUIDE)
 
-Ce guide détaille les étapes et les vérifications indispensables pour publier une nouvelle version de **Log-to-LLM Sentinel**.
+Ce guide détaille les étapes et les vérifications indispensables pour publier une nouvelle version de **LogWatchix**.
 
 ---
 

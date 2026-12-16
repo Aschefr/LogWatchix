@@ -81,8 +81,8 @@
     }
 
     function unavailableText(reason) {
-        if (reason === 'ip') return tr('auth.passkey_ip', 'Les clés d’accès demandent un nom (pas une adresse IP) et HTTPS : utilise le mot de passe, ou ouvre Sentinel par son nom en HTTPS.');
-        if (reason === 'https') return tr('auth.passkey_https', 'Les clés d’accès demandent HTTPS (ou localhost) : utilise le mot de passe, ou ouvre Sentinel en HTTPS.');
+        if (reason === 'ip') return tr('auth.passkey_ip', 'Les clés d’accès demandent un nom (pas une adresse IP) et HTTPS : utilise le mot de passe, ou ouvre LogWatchix par son nom en HTTPS.');
+        if (reason === 'https') return tr('auth.passkey_https', 'Les clés d’accès demandent HTTPS (ou localhost) : utilise le mot de passe, ou ouvre LogWatchix en HTTPS.');
         return tr('auth.passkey_browser', 'Ce navigateur ne gère pas les clés d’accès.');
     }
 

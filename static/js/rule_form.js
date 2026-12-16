@@ -888,4 +888,11 @@ function applyTemplate(type) {
 
 document.addEventListener('DOMContentLoaded', () => {
     if (document.getElementById('rule-form') && !document.getElementById('rule-id').value) renderRuleAccess(null);
+    // La liste peut être dessinée avant l'arrivée des traductions : on la redessine quand elles arrivent
+    // (ou quand la langue change), en gardant les cases cochées.
+    window.i18n?.onLanguageChange(() => {
+        const access = [...document.querySelectorAll('#rf-access-list input[type="checkbox"]')];
+        if (!document.getElementById('rf-access-list')?.childElementCount) return;
+        renderRuleAccess(access.length && !access.every(c => c.checked) ? access.filter(c => c.checked).map(c => Number(c.value)) : null);
+    });
 });

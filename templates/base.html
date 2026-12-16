@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Log to LLM Sentinel{% endblock %}</title>
+    <title>{% block title %}LogWatchix{% endblock %}</title>
     <link rel="icon" type="image/png" href="/static/favicon.png">
     <link rel="stylesheet" href="/static/css/style.css?v=114">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,7 +24,7 @@
             </svg>
         </button>
         <div class="nav-brand">
-            <span class="nav-brand-title"><img src="/static/logo.png" alt="" class="nav-logo">Log to LLM Sentinel</span>
+            <span class="nav-brand-title"><img src="/static/logo.png" alt="" class="nav-logo">LogWatchix</span>
             <button type="button" class="nav-version" id="version-btn" data-version="{{ APP_VERSION }}" aria-haspopup="dialog">
                 <span class="nav-version-number">v{{ APP_VERSION }}</span>
                 <span class="nav-version-status" id="version-status"></span>
@@ -99,7 +99,7 @@
             </div>
             <div id="changelog-update"></div>
             <div class="changelog-support">
-                <p class="form-hint" data-i18n="header.support_text">Sentinel est gratuit et libre, fait par un petit studio indépendant. S'il te rend service, tu peux soutenir son développement par un don, du montant de ton choix. Le don ne débloque rien : tout est déjà inclus.</p>
+                <p class="form-hint" data-i18n="header.support_text">LogWatchix est gratuit et libre, fait par un petit studio indépendant. S'il te rend service, tu peux soutenir son développement par un don, du montant de ton choix. Le don ne débloque rien : tout est déjà inclus.</p>
                 <a class="btn btn-secondary btn-sm" href="https://ko-fi.com/amifystudio" target="_blank" rel="noopener noreferrer">
                     <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M8 13.5S2.5 10.2 2.5 6.2A2.9 2.9 0 0 1 8 4.8a2.9 2.9 0 0 1 5.5 1.4c0 4-5.5 7.3-5.5 7.3z"/></svg>
                     <span data-i18n="header.support_button">Faire un don sur Ko-fi</span>

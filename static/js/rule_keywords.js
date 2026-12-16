@@ -136,7 +136,7 @@ async function renderKeywords() {
         const sum = s.summary || {};
         let body;
         if (s.status === 'pending' && s.mode === 'live' && sum.autopilot) {
-            body = `<p>${esc(T('rule.ap_session_observing', 'Pas assez d’historique dans ce journal : Sentinel observe la source jusqu’à {when}, puis l’IA définit la règle. En attendant, elle alerte sur les lignes de niveau erreur explicite.', { when: fmtWhen(s.period_end) }))}</p>`;
+            body = `<p>${esc(T('rule.ap_session_observing', 'Pas assez d’historique dans ce journal : LogWatchix observe la source jusqu’à {when}, puis l’IA définit la règle. En attendant, elle alerte sur les lignes de niveau erreur explicite.', { when: fmtWhen(s.period_end) }))}</p>`;
         } else if (s.status === 'pending' && s.mode === 'live') {
             body = `<p>${esc(T('rule.kw_session_observing', 'Observation en cours jusqu’à {when}. L’analyse commencera ensuite.', { when: fmtWhen(s.period_end) }))}</p>`;
         } else if (s.status === 'scanning' || s.status === 'pending') {

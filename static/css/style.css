@@ -4095,7 +4095,7 @@ select option, select optgroup { background-color: var(--bg-primary); color: var
 .diag-key-import textarea { box-sizing: border-box; width: 100%; padding: 0.5rem 0.65rem; resize: vertical; color: var(--text-primary); font-size: 0.74rem; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 0.5rem; }
 .diag-account { max-width: 16rem; }
 .diag-account input { padding: 0.45rem 0.65rem; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 0.5rem; color: var(--text-primary); font-size: 0.85rem; }
-/* Diagnostic : clé de Sentinel commune, liste des connexions avec « Ajouter », panneau sous chaque connexion */
+/* Diagnostic : clé de LogWatchix commune, liste des connexions avec « Ajouter », panneau sous chaque connexion */
 .diag-sub { display: flex; flex-direction: column; gap: 0.45rem; }
 .diag-sub > .form-hint, .diag-sub > .diag-form-title, .diag-sub > .diag-actions { margin: 0; }
 #diag-key-box { padding-bottom: 0.8rem; border-bottom: 1px solid var(--border); }

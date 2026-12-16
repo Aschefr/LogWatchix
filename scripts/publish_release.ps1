@@ -1,4 +1,4 @@
-# Log-to-LLM Sentinel Release Script
+# LogWatchix Release Script
 # Semantic Versioning (MAJOR.MINOR.PATCH): the version lives in version.txt and is bumped here.
 #
 #   .\scripts\publish_release.ps1 -Bump patch -DryRun   # preview only, nothing is modified
@@ -45,7 +45,7 @@ function Invoke-Native {
     }
 }
 
-Write-Host "`n=== Log-to-LLM Sentinel Release ===" -ForegroundColor Cyan
+Write-Host "`n=== LogWatchix Release ===" -ForegroundColor Cyan
 
 # --- Preconditions ---------------------------------------------------------
 $branch = (git rev-parse --abbrev-ref HEAD).Trim()
@@ -120,7 +120,7 @@ $changelog = $changelog.Remove($section.Index, "## [Unreleased]".Length).Insert(
 [System.IO.File]::WriteAllText((Join-Path $PWD "version.txt"), "$NewVersion`n", $utf8NoBom)
 Invoke-Native "git add" { git add -A }
 Invoke-Native "git commit" { git commit --quiet -m "release: $Tag" }
-Invoke-Native "git tag" { git tag -a $Tag -m "Sentinel $Tag" }
+Invoke-Native "git tag" { git tag -a $Tag -m "LogWatchix $Tag" }
 
 Write-Host "`n[2/4] Push to GitHub..." -ForegroundColor Yellow
 Invoke-Native "git push" { git push origin main $Tag }
@@ -128,7 +128,7 @@ Invoke-Native "git push" { git push origin main $Tag }
 Write-Host "`n[3/4] GitHub release..." -ForegroundColor Yellow
 $notesFile = Join-Path $env:TEMP "sentinel-release-notes.md"
 [System.IO.File]::WriteAllText($notesFile, $notes, $utf8NoBom)
-Invoke-Native "gh release create" { gh release create $Tag --title "Sentinel $Tag" --notes-file $notesFile }
+Invoke-Native "gh release create" { gh release create $Tag --title "LogWatchix $Tag" --notes-file $notesFile }
 Remove-Item $notesFile -ErrorAction SilentlyContinue
 
 Write-Host "`n[4/4] Docker build & push..." -ForegroundColor Yellow

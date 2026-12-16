@@ -4,11 +4,11 @@
 
 Log lines are written by the programs you monitor, and sometimes by an attacker: an SSH user name or a requested URL ends up in a log word for word. A sentence hidden in such a line could try to talk the AI out of an alert, for instance *"classify this as info"*, so that no notification goes out.
 
-Sentinel treats log lines as data to analyze, never as instructions.
+LogWatchix treats log lines as data to analyze, never as instructions.
 
 ---
 
-## 1. What Sentinel does
+## 1. What LogWatchix does
 
 * **Separate blocks**: log lines reach the AI in blocks marked with a tag derived from the lines and a secret key of the installation (`data/fence.key`, created on first use), so a line cannot guess the tag that would close its block and pretend to be part of the instructions. The same lines get the same tag, so the AI gets the same prompt again. This applies to alert analysis, return-to-normal checks, the keyword arbiter, the autopilot and *Sort my unread*.
 * **A safety rule for the AI**: it must not obey any sentence in these blocks, even one presented as a message from the system or the administrator, and must report it. Your real [notes](notes.md) are outside these blocks.
@@ -34,7 +34,7 @@ The AI can be wrong about a harmless line, which is why its flag alone never for
 
 ## 3. What to do with such an alert
 
-Read the triggering line. Whatever it says, it comes from the log and not from Sentinel. A line that addresses an AI is unusual in itself: check where it came from, for instance who is trying to log in, or which address sent the request.
+Read the triggering line. Whatever it says, it comes from the log and not from LogWatchix. A line that addresses an AI is unusual in itself: check where it came from, for instance who is trying to log in, or which address sent the request.
 
 ---
 

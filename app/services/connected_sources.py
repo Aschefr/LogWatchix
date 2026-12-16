@@ -1,5 +1,5 @@
 """
-Sources que Sentinel va lire lui-même : logs Docker, Home Assistant, MQTT.
+Sources que LogWatchix va lire lui-même : logs Docker, Home Assistant, MQTT.
 
 Chaque règle a sa tâche, qui se reconnecte seule et ne s'arrête qu'avec la règle. Les lignes suivent ensuite le même
 chemin que les autres sources : un fichier (aperçu, apprentissage, contexte), puis l'orchestrateur.
@@ -50,7 +50,7 @@ def _save(rule_id: int, path, stamped: List[str], checkpoint: Optional[float]):
 
 
 class Sink:
-    """Ce qu'un connecteur voit de Sentinel : où remettre ses lignes, où signaler son état."""
+    """Ce qu'un connecteur voit de LogWatchix : où remettre ses lignes, où signaler son état."""
 
     def __init__(self, manager: "SourceManager", rule_id: int, log_path, checkpoint: float):
         self.manager, self.rule_id, self.log_path, self.checkpoint = manager, rule_id, log_path, checkpoint

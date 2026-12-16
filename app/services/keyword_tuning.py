@@ -445,7 +445,7 @@ class KeywordTuningService:
         if lines:
             logger.info("Autopilot", f"Règle {rule_id} : " + " ; ".join(lines))
             await notify_changes(name, notify, [], config, extra=lines,
-                                 title=(f"[Sentinel] 🧭 Pilote automatique — {name}"))
+                                 title=(f"[LogWatchix] 🧭 Pilote automatique — {name}"))
         return lines
 
     async def ask_arbiter(self, messages: list, config: dict, label: str = "", schema: dict = KEYWORD_ARBITER_SCHEMA,
@@ -1082,7 +1082,7 @@ async def notify_changes(rule_name: str, notify: bool, changes: List[dict], conf
     if pending:
         lines.append(("\n**À valider dans l'onglet Mots-clés :**" if fr else "\n**To review in the Keywords tab:**"))
         lines += [f"- {sign[(c['kind'], c['action'])]} `{c['value']}`" for c in pending]
-    subject = title or ((f"[Sentinel] 🔧 Mots-clés ajustés — {rule_name}") if fr else f"[Sentinel] 🔧 Keywords tuned — {rule_name}")
+    subject = title or ((f"[LogWatchix] 🔧 Mots-clés ajustés — {rule_name}") if fr else f"[LogWatchix] 🔧 Keywords tuned — {rule_name}")
     instance = (config.get("instance_name") or "").strip()
     if instance:
         subject = f"[{instance}] {subject}"

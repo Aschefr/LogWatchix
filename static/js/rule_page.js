@@ -278,7 +278,7 @@ async function loadHeader() {
     try {
         const rule = await apiFetch(`/api/rules/${RP.id}`);
         RP.rule = rule;
-        document.title = `${rule.name} — Log to LLM Sentinel`;
+        document.title = `${rule.name} — LogWatchix`;
         document.getElementById('rp-name').textContent = rule.name;
         document.getElementById('rp-subtitle').textContent =
             `${sourceLabel(rule.log_file_path)} · ${T('rule.keywords', 'mots-clés')} : ${rule.keywords.join(', ') || '—'}`;

@@ -104,7 +104,7 @@ def count_lines(path: Path, max_bytes: int = 64 * 1024 * 1024) -> int:
 def read_tail_lines(path: Path, max_bytes: int = 2 * 1024 * 1024) -> List[str]:
     """Lignes de la fin du fichier (au plus max_bytes lus). La première ligne partielle est ignorée."""
     if is_protected(path):
-        return []  # une règle qui désignerait la clé SSH ou une base de Sentinel ne lit rien
+        return []  # une règle qui désignerait la clé SSH ou une base de LogWatchix ne lit rien
     try:
         size = path.stat().st_size
         with open(path, "rb") as f:

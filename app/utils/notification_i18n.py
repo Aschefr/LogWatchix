@@ -3,7 +3,7 @@ notification_i18n.py — Traductions backend pour les notifications.
 
 Utilisation:
     from app.utils.notification_i18n import nt
-    subject = f"[Sentinel] {nt('alert', lang)} {severity.upper()} : {rule_name}"
+    subject = f"[LogWatchix] {nt('alert', lang)} {severity.upper()} : {rule_name}"
 
 Pour ajouter une langue:
     1. Créer le fichier json correspondant (ex: static/i18n/es.json)

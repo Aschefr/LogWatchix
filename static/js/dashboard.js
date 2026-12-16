@@ -143,8 +143,8 @@ function computeVerdict() {
     const w = DASH.watch;
     if (DASH.failed) {
         return { state: 'unknown', title: dT('dashboard.verdict_unknown', 'État inconnu'), retry: true,
-            sub: DASH.updatedAt ? dT('dashboard.verdict_unknown_since', 'Sentinel ne répond pas. Dernières données reçues à {t}.', { t: dWhen(DASH.updatedAt.toISOString()) })
-                : dT('dashboard.verdict_unknown_sub', 'Sentinel ne répond pas.') };
+            sub: DASH.updatedAt ? dT('dashboard.verdict_unknown_since', 'LogWatchix ne répond pas. Dernières données reçues à {t}.', { t: dWhen(DASH.updatedAt.toISOString()) })
+                : dT('dashboard.verdict_unknown_sub', 'LogWatchix ne répond pas.') };
     }
     if (!w) return { state: 'checking', title: dT('dashboard.verdict_checking', 'Vérification…'), sub: '' };
     if (w.monitoring && w.monitoring.paused) {
@@ -188,7 +188,7 @@ function renderVerdict() {
     dSetHtml(document.getElementById('dash-verdict-sub'), sub);
     document.getElementById('dash-verdict-time').textContent = DASH.updatedAt && !DASH.failed
         ? dT('dashboard.updated_at', 'Mis à jour à {t}', { t: DASH.updatedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }) : '';
-    document.title = `${v.title} - Log to LLM Sentinel`;
+    document.title = `${v.title} - LogWatchix`;
 }
 
 // ─── Point de situation ─────────────────────────────────────────────────────

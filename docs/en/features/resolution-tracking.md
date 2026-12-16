@@ -2,7 +2,7 @@
 
 ![Resolution tab](../../../screenshots/log-to-llm-sentinel_rule_resolution.png)
 
-Sentinel tracks when an alert returns to normal, which feeds the MTTR and closes incidents without manual work. Everything is configured in the **Return to normal** section of a rule's Settings tab and observed in its **Resolution** tab.
+LogWatchix tracks when an alert returns to normal, which feeds the MTTR and closes incidents without manual work. Everything is configured in the **Return to normal** section of a rule's Settings tab and observed in its **Resolution** tab.
 
 ---
 
@@ -18,7 +18,7 @@ An incident opens with the first analysed alert of a rule and stays open until *
 
 **One-off signals are traces, not alerts.** An alert whose lines all report a connection already blocked by the security device (CEF `act=blocked`, `dropped`, `denied`…), or that only keywords marked *One-off signal* caught, is a signal: an *info* card closed at once (*One-off*), with no notification, no second look and no return to normal to wait for. A repeat reuses the previous verdict without calling the AI. A hard failure, a batch that also holds a line caught by an ordinary keyword, or a line that tries to dictate the verdict is never a signal. Mark a keyword in the rule's Keywords tab (*One-off signal* / *Make it an alert*). The autopilot marks the keywords it adds for chronic errors, more than one an hour, every day, for at least 3 days (see [Keyword learning](keyword-learning.md)).
 
-A **success line** can close the incident earlier: when a line contains one of the rule's success patterns (and is not itself an error line), Sentinel checks whether the problem is over.
+A **success line** can close the incident earlier: when a line contains one of the rule's success patterns (and is not itself an error line), LogWatchix checks whether the problem is over.
 
 ---
 

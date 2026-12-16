@@ -4,20 +4,20 @@ A rule reads one source. You choose it in the **Source** section of the rule for
 
 | Source | Who connects | Best for |
 | --- | --- | --- |
-| Local file | Sentinel reads a mounted file | Log files on the same machine |
-| Webhook | The sender calls Sentinel | Scripts, and log shippers |
-| Syslog | The sender calls Sentinel (UDP 10514) | Network gear, NAS, servers |
-| Docker | Sentinel connects to a read-only proxy | Containers, with nothing to mount |
-| Home Assistant | Sentinel connects with a token | Home Assistant warnings and errors |
-| MQTT | Sentinel connects to the server | Zigbee2MQTT, Tasmota, ESPHome |
+| Local file | LogWatchix reads a mounted file | Log files on the same machine |
+| Webhook | The sender calls LogWatchix | Scripts, and log shippers |
+| Syslog | The sender calls LogWatchix (UDP 10514) | Network gear, NAS, servers |
+| Docker | LogWatchix connects to a read-only proxy | Containers, with nothing to mount |
+| Home Assistant | LogWatchix connects with a token | Home Assistant warnings and errors |
+| MQTT | LogWatchix connects to the server | Zigbee2MQTT, Tasmota, ESPHome |
 
-When Sentinel connects by itself, it reconnects on its own after any outage. If a source cannot be read, the reason appears in the rule list, on the rule page and on the dashboard, without waiting for the silence alert.
+When LogWatchix connects by itself, it reconnects on its own after any outage. If a source cannot be read, the reason appears in the rule list, on the rule page and on the dashboard, without waiting for the silence alert.
 
 ## Docker
 
-Sentinel follows a container's logs through the read-only Docker proxy used by [diagnostics](diagnostics.md). The Docker socket is never mounted in Sentinel.
+LogWatchix follows a container's logs through the read-only Docker proxy used by [diagnostics](diagnostics.md). The Docker socket is never mounted in LogWatchix.
 
-Reading starts when the rule is saved, and resumes where it stopped after a restart of Sentinel or of the container. A stopped container shows as *waiting*, not as a failure. If the container is removed and recreated with the same name, Sentinel follows the new one.
+Reading starts when the rule is saved, and resumes where it stopped after a restart of LogWatchix or of the container. A stopped container shows as *waiting*, not as a failure. If the container is removed and recreated with the same name, LogWatchix follows the new one.
 
 Use one rule per container.
 
@@ -28,7 +28,7 @@ Use one rule per container.
 
 ![Home Assistant source and its connection guide](../../../screenshots/log-to-llm-sentinel_source_homeassistant.png)
 
-There is nothing to install in Home Assistant, and no change to `configuration.yaml`. Sentinel reads the system log every 10 seconds: warnings and errors, with their stack traces. Home Assistant does not publish other levels through this channel.
+There is nothing to install in Home Assistant, and no change to `configuration.yaml`. LogWatchix reads the system log every 10 seconds: warnings and errors, with their stack traces. Home Assistant does not publish other levels through this channel.
 
 The lines have the same form as the webhook automation from the README, so keywords and notes keep working if you switch a rule from the webhook to this source. You can then remove the automation.
 
@@ -62,4 +62,4 @@ Home Assistant and MQTT connections are in **Configuration**, **Sources** tab, a
 
 Docker connections are in **Configuration**, **Diagnostic** tab.
 
-Tokens and passwords are stored in Sentinel's database, like its other settings, and are not included in the configuration export. After importing a configuration on another instance, create the connections again.
+Tokens and passwords are stored in LogWatchix's database, like its other settings, and are not included in the configuration export. After importing a configuration on another instance, create the connections again.

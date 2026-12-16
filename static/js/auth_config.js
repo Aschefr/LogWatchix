@@ -9,8 +9,8 @@ function authFormatDate(iso) {
 
 function authPasskeyReason() {
     const reason = window.sentinelPasskey.unavailableReason();
-    if (reason === 'ip') return cfgT('auth.context_ip', 'Ouvert par une adresse IP ({host}) : les navigateurs refusent les clés d’accès sur une adresse IP, même en HTTPS. Utilise le mot de passe, ou ouvre Sentinel par un nom en HTTPS derrière un reverse proxy (voir la documentation).', { host: location.hostname });
-    if (reason === 'https') return cfgT('auth.context_https', 'Ouvert en HTTP ({host}) : les clés d’accès demandent HTTPS, ou localhost sur la machine de Sentinel. Utilise le mot de passe, ou un reverse proxy HTTPS (voir la documentation).', { host: location.hostname });
+    if (reason === 'ip') return cfgT('auth.context_ip', 'Ouvert par une adresse IP ({host}) : les navigateurs refusent les clés d’accès sur une adresse IP, même en HTTPS. Utilise le mot de passe, ou ouvre LogWatchix par un nom en HTTPS derrière un reverse proxy (voir la documentation).', { host: location.hostname });
+    if (reason === 'https') return cfgT('auth.context_https', 'Ouvert en HTTP ({host}) : les clés d’accès demandent HTTPS, ou localhost sur la machine de LogWatchix. Utilise le mot de passe, ou un reverse proxy HTTPS (voir la documentation).', { host: location.hostname });
     if (reason === 'browser') return cfgT('auth.context_browser', 'Ce navigateur ne gère pas les clés d’accès.');
     return null;
 }
@@ -33,7 +33,7 @@ function authRender() {
     authRenderStatus();
 
     const hint = document.getElementById('auth-state-hint');
-    if (s.enabled) hint.textContent = cfgT('auth.state_on', 'Active : il faut une clé d’accès ou le mot de passe pour ouvrir Sentinel.');
+    if (s.enabled) hint.textContent = cfgT('auth.state_on', 'Active : il faut une clé d’accès ou le mot de passe pour ouvrir LogWatchix.');
     else if (methods) hint.textContent = cfgT('auth.state_ready', 'Désactivée. Un moyen de connexion est prêt : tu peux l’activer.');
     else hint.textContent = cfgT('auth.state_off', 'Désactivée. Ajoute d’abord une clé d’accès ou un mot de passe ci-dessous.');
     const enableBtn = document.getElementById('auth-enable-btn');
@@ -125,7 +125,7 @@ function setupAuthConfig() {
         () => apiFetch('/api/auth/enable', { method: 'POST' }),
         cfgT('auth.enabled_ok', 'Connexion activée. Ce navigateur reste connecté ; les autres devront se connecter.')));
     document.getElementById('auth-disable-btn').addEventListener('click', () => {
-        if (!confirm(cfgT('auth.disable_confirm', 'Désactiver la connexion ? Toute personne qui atteint Sentinel sur le réseau pourra de nouveau tout faire. Les clés et le mot de passe restent enregistrés.'))) return;
+        if (!confirm(cfgT('auth.disable_confirm', 'Désactiver la connexion ? Toute personne qui atteint LogWatchix sur le réseau pourra de nouveau tout faire. Les clés et le mot de passe restent enregistrés.'))) return;
         authAction('auth-state-result', () => apiFetch('/api/auth/disable', { method: 'POST' }), cfgT('auth.disabled_ok', 'Connexion désactivée.'));
     });
     document.getElementById('auth-passkey-add').addEventListener('click', authAddPasskey);
@@ -133,7 +133,7 @@ function setupAuthConfig() {
         const btn = event.target.closest('[data-remove-passkey]');
         if (!btn) return;
         const key = authState.passkeys.find(p => String(p.id) === btn.dataset.removePasskey);
-        if (!confirm(cfgT('auth.passkey_remove_confirm', 'Supprimer la clé d’accès « {name} » ? Elle ne pourra plus ouvrir Sentinel ; pense à l’effacer aussi de ton gestionnaire.', { name: key ? key.name : '' }))) return;
+        if (!confirm(cfgT('auth.passkey_remove_confirm', 'Supprimer la clé d’accès « {name} » ? Elle ne pourra plus ouvrir LogWatchix ; pense à l’effacer aussi de ton gestionnaire.', { name: key ? key.name : '' }))) return;
         authAction('auth-passkey-result', () => apiFetch(`/api/auth/passkeys/${btn.dataset.removePasskey}`, { method: 'DELETE' }),
             cfgT('auth.passkey_removed', 'Clé d’accès supprimée.'));
     });

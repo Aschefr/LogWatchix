@@ -1,4 +1,4 @@
-"""Fichiers de Sentinel que l'interface ne doit jamais lire : sa clé SSH de diagnostic (tout le dossier ssh/) et ses
+"""Fichiers de LogWatchix que l'interface ne doit jamais lire : sa clé SSH de diagnostic (tout le dossier ssh/) et ses
 bases de données.
 
 L'interface n'a pas d'authentification : quiconque l'atteint sur le réseau pouvait lire la clé privée par l'explorateur
@@ -12,7 +12,7 @@ from typing import Union
 
 _DB_FILE = re.compile(r"\.(db|sqlite3?)(-wal|-shm|-journal)?$", re.I)
 
-PROTECTED_DETAIL = "Ce fichier appartient à Sentinel (clé SSH ou base de données) : il ne peut être ni lu ni surveillé."
+PROTECTED_DETAIL = "Ce fichier appartient à LogWatchix (clé SSH ou base de données) : il ne peut être ni lu ni surveillé."
 
 
 def _ssh_dir() -> Path:
@@ -20,7 +20,7 @@ def _ssh_dir() -> Path:
 
 
 def is_protected(path: Union[str, Path]) -> bool:
-    """True pour le dossier ssh/ de Sentinel et ce qu'il contient, et pour toute base SQLite (sentinel.db, ses fichiers
+    """True pour le dossier ssh/ de LogWatchix et ce qu'il contient, et pour toute base SQLite (sentinel.db, ses fichiers
     -wal/-shm, ses copies sentinel.db.*). Le chemin est résolu : un lien ou un « .. » ne contourne pas le contrôle."""
     try:
         p = Path(path).expanduser().resolve()

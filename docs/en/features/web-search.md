@@ -1,6 +1,6 @@
 # Web Search and CVE Sheets
 
-Logs do not say everything. When an alert cites a vulnerability, Sentinel can show its official sheet, and the AI of the chat can search the web for what is still missing. Both are **off by default** and set up in *Configuration > Diagnostics*.
+Logs do not say everything. When an alert cites a vulnerability, LogWatchix can show its official sheet, and the AI of the chat can search the web for what is still missing. Both are **off by default** and set up in *Configuration > Diagnostics*.
 
 | | CVE sheets | Web search |
 |---|---|---|
@@ -32,7 +32,7 @@ Sheets are kept for 7 days. If NVD cannot be reached, the older sheet is shown, 
 The AI gets a `web_search` tool, with the same per-rule access as the other [diagnostic connections](diagnostics.md).
 
 ### With Docker Compose
-Sentinel's `docker-compose.yml` already holds the service, with no published port:
+LogWatchix's `docker-compose.yml` already holds the service, with no published port:
 
 ```bash
 docker compose --profile web up -d
@@ -44,13 +44,13 @@ Then enter `http://searxng:8080` in *Configuration > Diagnostics > Web search* a
 1. In the **Apps** tab, install **SearXNG**.
 2. In its `settings.yml`, usually under `/mnt/user/appdata/searxng/`, add `json` under `search: formats:`, next to `html`. Without it, SearXNG answers 403.
 3. Restart SearXNG.
-4. Enter its address in Sentinel: `http://SERVER-IP:8080`, or `http://searxng:8080` if it is on the same Docker network.
+4. Enter its address in LogWatchix: `http://SERVER-IP:8080`, or `http://searxng:8080` if it is on the same Docker network.
 
 ### Search engines
 Many engines block home addresses with a CAPTCHA or a rate limit. **Test and save** shows which ones really answer from your connection. When engines fail and nothing comes back, the AI is told that nothing can be concluded, which is different from "no results".
 
 ### Limits on searches
-Engines block an address that sends searches in bursts, then unblock it gradually. So Sentinel sends at most 4 searches per answer and 30 per hour across the app. If every engine fails, it stops searching for 15 minutes, since insisting prolongs the block, and the AI must say the search failed. A successful **Test** ends that pause.
+Engines block an address that sends searches in bursts, then unblock it gradually. So LogWatchix sends at most 4 searches per answer and 30 per hour across the app. If every engine fails, it stops searching for 15 minutes, since insisting prolongs the block, and the AI must say the search failed. A successful **Test** ends that pause.
 
 You always see it: the attempt shows in red under *What the AI looked at*, with the reason in its output; the chat's status bar shows the pause and the time left; and *Configuration > Diagnostics* says which engines did not answer.
 

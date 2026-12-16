@@ -228,7 +228,7 @@ class NotificationService:
                 color = 0x2ecc71
 
             payload = {
-                "username": "Log-to-LLM Sentinel",
+                "username": "LogWatchix",
                 "embeds": [
                     {
                         "title": subject,
@@ -245,7 +245,7 @@ class NotificationService:
                 data=data,
                 headers={
                     "Content-Type": "application/json",
-                    "User-Agent": "Log-to-LLM-Sentinel/1.0"
+                    "User-Agent": "LogWatchix/1.0"
                 },
                 method="POST",
             )

@@ -1,6 +1,6 @@
 # Sign-in to the interface
 
-Sentinel's interface has no sign-in by default: anyone who can reach it on the network can change settings, delete rules and analyses, and use the chat with its diagnostic tools. If other people or devices share that network, turn sign-in on in **Configuration › Access**.
+LogWatchix's interface has no sign-in by default: anyone who can reach it on the network can change settings, delete rules and analyses, and use the chat with its diagnostic tools. If other people or devices share that network, turn sign-in on in **Configuration › Access**.
 
 Sign-in is optional and off by default. An existing install keeps working as before until you turn it on.
 
@@ -30,13 +30,13 @@ Turning sign-in off keeps your passkeys and password for next time and closes ev
 
 Browsers allow passkeys only in a secure context, and never on an IP address:
 
-| How you open Sentinel | Passkey | Password |
+| How you open LogWatchix | Passkey | Password |
 |---|---|---|
 | `http://192.168.1.10:10911` (IP over HTTP) | No | Yes |
 | `https://192.168.1.10` (IP over HTTPS) | No: browsers refuse IP addresses | Yes |
 | `http://sentinel.home.lan:10911` (name over HTTP) | No: HTTPS needed | Yes |
 | `https://sentinel.home.lan` (name over HTTPS) | Yes | Yes |
-| `http://localhost:10911` (on Sentinel's own machine) | Yes | Yes |
+| `http://localhost:10911` (on LogWatchix's own machine) | Yes | Yes |
 
 A passkey is tied to the name it was created on. A key created on `localhost` does not work on `sentinel.home.lan`, so create it on the address you normally use. The Access tab says when the current address cannot use passkeys. On the sign-in page, the password is then the only option.
 
@@ -44,7 +44,7 @@ Some password managers, Bitwarden among them, may also refuse `localhost`. The b
 
 ### HTTPS with a reverse proxy
 
-To use passkeys from other machines, put Sentinel behind a reverse proxy that serves HTTPS under a name, with a certificate your browsers trust. Two examples follow.
+To use passkeys from other machines, put LogWatchix behind a reverse proxy that serves HTTPS under a name, with a certificate your browsers trust. Two examples follow.
 
 Caddy, with a name your local DNS resolves to the proxy:
 
@@ -57,32 +57,32 @@ sentinel.home.lan {
 
 `tls internal` uses Caddy's own authority: install its root certificate on your devices, or use a real domain and let Caddy get a public certificate.
 
-Nginx Proxy Manager: add a *Proxy Host* for `sentinel.home.lan` pointing to Sentinel's address and port 10911, and pick or request a certificate in the *SSL* tab.
+Nginx Proxy Manager: add a *Proxy Host* for `sentinel.home.lan` pointing to LogWatchix's address and port 10911, and pick or request a certificate in the *SSL* tab.
 
-Sentinel accepts the proxy's `X-Forwarded-Host` and `X-Forwarded-Proto` headers. The session cookie is marked `Secure` when the browser uses HTTPS. Webhook senders can keep posting to Sentinel's own address, or go through the proxy.
+LogWatchix accepts the proxy's `X-Forwarded-Host` and `X-Forwarded-Proto` headers. The session cookie is marked `Secure` when the browser uses HTTPS. Webhook senders can keep posting to LogWatchix's own address, or go through the proxy.
 
 ## Sessions
 
 A session is a random token in an `HttpOnly`, `SameSite=Lax` cookie. Only its hash is stored. It stays valid for 30 days after its last use. **Sign out other sessions** closes every session but the one you are using. The button at the right of the header signs you out.
 
-Requests that change something must come from Sentinel's own pages. A request sent by another site, or by another subdomain of yours, is refused with `cross_site_refused`, even if your browser holds a session.
+Requests that change something must come from LogWatchix's own pages. A request sent by another site, or by another subdomain of yours, is refused with `cross_site_refused`, even if your browser holds a session.
 
 ## Too many attempts
 
-After 5 failed sign-ins from one address, that address must wait 1 minute, then 2, 4… up to 15 minutes. Across all addresses, more than 30 failures in a minute make everyone wait until the minute is over. A successful sign-in resets the count for its address. Each failure is written to Sentinel's log with the address it came from.
+After 5 failed sign-ins from one address, that address must wait 1 minute, then 2, 4… up to 15 minutes. Across all addresses, more than 30 failures in a minute make everyone wait until the minute is over. A successful sign-in resets the count for its address. Each failure is written to LogWatchix's log with the address it came from.
 
 Behind a reverse proxy, every attempt comes from the proxy's address, so the per-address limit applies to everyone at once.
 
 ## Lost every key and the password
 
-Create an empty file named `reset-auth` in Sentinel's data folder (`./data/reset-auth` next to the compose file), then restart the container:
+Create an empty file named `reset-auth` in LogWatchix's data folder (`./data/reset-auth` next to the compose file), then restart the container:
 
 ```
 touch data/reset-auth
 docker compose restart sentinel
 ```
 
-At startup, Sentinel turns sign-in off and erases its passkeys, password and sessions. It then deletes the file and writes what it did to its log. Anyone with access to the data folder already has the database, so this gives nothing more away.
+At startup, LogWatchix turns sign-in off and erases its passkeys, password and sessions. It then deletes the file and writes what it did to its log. Anyone with access to the data folder already has the database, so this gives nothing more away.
 
 ## Backups
 

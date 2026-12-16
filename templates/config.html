@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Configuration - Log to LLM Sentinel{% endblock %}
+{% block title %}Configuration - LogWatchix{% endblock %}
 
 {% from "_form_macros.html" import field, toggle %}
 
@@ -66,7 +66,7 @@
                         </ul>
                         <h3 class="cfg-study-subtitle" data-i18n="config.study_rules_title">Comment les étiquettes sont données</h3>
                         <ul class="cfg-study-notes">
-                            <li data-i18n-html="config.study_rule_note"><strong>Note sur 10, qualité seule</strong> : la moyenne des quatre tâches du tableau, pondérée par ce qui compte dans Sentinel. La vitesse et la mémoire n'y entrent pas : elles servent au choix par carte.</li>
+                            <li data-i18n-html="config.study_rule_note"><strong>Note sur 10, qualité seule</strong> : la moyenne des quatre tâches du tableau, pondérée par ce qui compte dans LogWatchix. La vitesse et la mémoire n'y entrent pas : elles servent au choix par carte.</li>
                             <li data-i18n-html="config.study_rule_exclusion"><strong>Non retenu</strong> : moins de la moitié des points à une tâche, tous passages réunis. Aucun des modèles mesurés ici.</li>
                             <li data-i18n-html="config.study_rule_tie"><strong>Égalité</strong> : deux modèles sont à égalité si l'écart de note tient dans 4 questions (voir la précision sous le tableau) et si chaque tâche, en moyenne par passage, tient dans 4 de ses questions. Le plus léger l'emporte alors.</li>
                             <li data-i18n-html="config.study_rule_tiers"><strong>Minimum</strong> : le modèle conseillé pour une carte de 8 Go. <strong>Recommandé</strong> : celui d'une carte de 12 Go. <strong>Top qualité</strong> : la meilleure note parmi les modèles qui répondent en moins de 20 s, à une alerte comme à une enquête, le plus léger à égalité. <strong>Alternative</strong> : la meilleure note, quand ce n'est pas le Top qualité (plus lent, ou départagé par l'égalité).</li>
@@ -228,7 +228,7 @@
                 <div class="cfg-row">
                     <div class="cfg-row-label">
                         <span class="cfg-label" data-i18n="config.syslog_info_title">Configuration de la source de logs (ex: Unraid) :</span>
-                        <p class="form-hint" data-i18n="config.syslog_info_note">Note : Sentinel écoute sur le port 514 à l'intérieur de son conteneur Docker. Celui-ci est redirigé vers le port hôte 10514 dans votre fichier docker-compose.yml.</p>
+                        <p class="form-hint" data-i18n="config.syslog_info_note">Note : LogWatchix écoute sur le port 514 à l'intérieur de son conteneur Docker. Celui-ci est redirigé vers le port hôte 10514 dans votre fichier docker-compose.yml.</p>
                     </div>
                     <dl class="cfg-row-control cfg-facts">
                         <div><dt data-i18n="config.syslog_info_ip">Adresse IP :</dt><dd><code id="syslog-current-ip">...</code></dd></div>
@@ -282,7 +282,7 @@
                         <h3 data-i18n="diag.docker_title">Conteneurs Docker</h3>
                         <span class="diag-status" id="diag-docker-status"></span>
                     </div>
-                    <p class="form-hint" data-i18n="diag.docker_hint">Via un proxy du socket Docker qui n'autorise que la lecture (état, santé, redémarrages, logs, consommation). Sentinel ne monte jamais le socket lui-même.</p>
+                    <p class="form-hint" data-i18n="diag.docker_hint">Via un proxy du socket Docker qui n'autorise que la lecture (état, santé, redémarrages, logs, consommation). LogWatchix ne monte jamais le socket lui-même.</p>
                     <ul class="diag-links hidden" id="diag-docker-links"></ul>
                     <button type="button" class="btn btn-primary btn-sm diag-add-btn hidden" id="diag-docker-add" aria-controls="diag-docker-add-form" aria-expanded="false"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span data-i18n="diag.add_docker">Ajouter un proxy Docker</span></button>
                     <div class="diag-add" id="diag-docker-add-form">
@@ -308,7 +308,7 @@
                                 <button type="button" data-platform="unraid">Unraid</button>
                             </div>
                             <div class="diag-howto-body" data-howto="docker-compose">
-                                <p class="form-hint" data-i18n="diag.docker_compose_hint">Ajoute ce service dans le même docker-compose.yml que Sentinel, puis lance docker compose up -d. L'adresse http://docker-proxy:2375 est déjà pré-remplie.</p>
+                                <p class="form-hint" data-i18n="diag.docker_compose_hint">Ajoute ce service dans le même docker-compose.yml que LogWatchix, puis lance docker compose up -d. L'adresse http://docker-proxy:2375 est déjà pré-remplie.</p>
                                 <pre class="diag-code" id="diag-docker-compose-code"></pre>
                                 <button type="button" class="btn btn-secondary btn-sm diag-copy" data-copy="diag-docker-compose-code" data-i18n="common.copy">Copier</button>
                             </div>
@@ -316,7 +316,7 @@
                                 <ol class="diag-steps">
                                     <li data-i18n-html="diag.unraid_step1">Dans le terminal d'Unraid, crée un réseau dédié (une seule fois) : <code>docker network create sentinel</code>. Pour le voir dans la liste des réseaux, active <i>Paramètres › Docker › Preserve user defined networks</i>.</li>
                                     <li data-i18n-html="diag.unraid_step2">Dans l'onglet Apps, installe <b>dockersocket</b> (IBRACORP) et choisis le réseau <code>sentinel</code>. Garde <code>CONTAINERS=1</code> et <code>POST=0</code>.</li>
-                                    <li data-i18n-html="diag.unraid_step3">Modifie le conteneur Log-to-LLM-Sentinel et choisis aussi le réseau <code>sentinel</code>.</li>
+                                    <li data-i18n-html="diag.unraid_step3">Modifie le conteneur LogWatchix et choisis aussi le réseau <code>sentinel</code>.</li>
                                     <li data-i18n-html="diag.unraid_step4">L'adresse <code>http://dockersocket:2375</code> est pré-remplie : clique sur Tester et enregistrer.</li>
                                 </ol>
                                 <p class="form-hint" data-i18n="diag.unraid_no_port">Ne publie pas le port du proxy sur ton réseau : même en lecture seule, il expose la configuration de tous tes conteneurs.</p>
@@ -325,15 +325,15 @@
                     </div>
                 </div>
 
-                <!-- ── Serveur (SSH) : la clé de Sentinel, les serveurs, l'ajout d'un serveur ── -->
+                <!-- ── Serveur (SSH) : la clé de LogWatchix, les serveurs, l'ajout d'un serveur ── -->
                 <div class="diag-card" id="diag-ssh-card">
                     <div class="diag-card-head">
                         <h3 data-i18n="diag.host_title">Serveur (SSH limité)</h3>
                         <span class="diag-status" id="diag-host-status"></span>
                     </div>
-                    <p class="form-hint" data-i18n="diag.host_hint">Une clé SSH générée par Sentinel, autorisée sur le serveur uniquement pour un script de contrôles en lecture seule (disque, mémoire, charge, partages réseau, services). Même volée, elle ne permet rien d'autre.</p>
+                    <p class="form-hint" data-i18n="diag.host_hint">Une clé SSH générée par LogWatchix, autorisée sur le serveur uniquement pour un script de contrôles en lecture seule (disque, mémoire, charge, partages réseau, services). Même volée, elle ne permet rien d'autre.</p>
                     <div class="diag-sub" id="diag-key-box">
-                        <h4 class="diag-form-title" data-i18n="diag.key_title">Clé de Sentinel</h4>
+                        <h4 class="diag-form-title" data-i18n="diag.key_title">Clé de LogWatchix</h4>
                         <p class="form-hint" data-i18n="diag.key_hint">Une seule clé pour tous tes serveurs : le bloc d'installation de chacun l'autorise. La régénérer oblige à recoller le bloc sur chaque serveur.</p>
                         <p class="form-hint" id="diag-key-none" data-i18n="diag.key_none">Pas encore de clé : génère-la avant d'ajouter un serveur.</p>
                         <code class="diag-pubkey hidden" id="diag-pubkey"></code>
@@ -344,7 +344,7 @@
                             <span class="form-hint" id="diag-key-result" role="status"></span>
                         </div>
                         <div class="diag-key-import hidden" id="diag-key-import">
-                            <label for="diag-key-private" class="form-hint" data-i18n="diag.key_paste_hint">Clé privée OpenSSH sans phrase de passe, de -----BEGIN à -----END. Sur un autre Sentinel, c'est le fichier data/ssh/sentinel_diag_ed25519 ; la ligne ssh-ed25519… affichée ici est la clé publique, elle ne suffit pas. La clé reste dans Sentinel et n'est jamais réaffichée.</label>
+                            <label for="diag-key-private" class="form-hint" data-i18n="diag.key_paste_hint">Clé privée OpenSSH sans phrase de passe, de -----BEGIN à -----END. Sur un autre LogWatchix, c'est le fichier data/ssh/sentinel_diag_ed25519 ; la ligne ssh-ed25519… affichée ici est la clé publique, elle ne suffit pas. La clé reste dans LogWatchix et n'est jamais réaffichée.</label>
                             <textarea id="diag-key-private" class="mono" rows="5" spellcheck="false" autocomplete="off" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
                             <div class="diag-actions">
                                 <button type="button" class="btn btn-primary btn-sm" id="diag-key-use" data-i18n="diag.key_use">Utiliser cette clé</button>
@@ -355,7 +355,7 @@
                     </div>
                     <div class="diag-sub">
                         <h4 class="diag-form-title hidden" id="diag-ssh-servers-title" data-i18n="diag.servers_title">Serveurs</h4>
-                        <p class="form-hint hidden" id="diag-ssh-nokey" data-i18n="diag.servers_need_key">Les serveurs utilisent la clé de Sentinel : génère-la ou colle-la d'abord.</p>
+                        <p class="form-hint hidden" id="diag-ssh-nokey" data-i18n="diag.servers_need_key">Les serveurs utilisent la clé de LogWatchix : génère-la ou colle-la d'abord.</p>
                         <ul class="diag-links hidden" id="diag-ssh-links"></ul>
                         <button type="button" class="btn btn-primary btn-sm diag-add-btn hidden" id="diag-ssh-add" aria-controls="diag-ssh-add-form" aria-expanded="false"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span data-i18n="diag.add_ssh">Ajouter un serveur</span></button>
                         <div class="diag-add hidden" id="diag-ssh-add-form">
@@ -371,12 +371,12 @@
                                 <li id="diag-account-row">
                                     <label class="rf-stack diag-account"><span data-i18n="diag.account">Compte créé sur le serveur</span>
                                         <input type="text" id="diag-ssh-account" class="mono" value="sentinel-diag" maxlength="32" spellcheck="false" autocomplete="off" aria-describedby="diag-account-hint"></label>
-                                    <p class="form-hint" id="diag-account-hint" data-i18n="diag.account_hint">Change-le avant de copier le bloc. Si ce compte existe déjà sans avoir été créé par Sentinel, le bloc s'arrête sans rien modifier.</p>
+                                    <p class="form-hint" id="diag-account-hint" data-i18n="diag.account_hint">Change-le avant de copier le bloc. Si ce compte existe déjà sans avoir été créé par LogWatchix, le bloc s'arrête sans rien modifier.</p>
                                 </li>
                                 <li>
-                                    <label class="rf-stack diag-account" id="diag-source-row"><span data-i18n="diag.source">Adresse de Sentinel vue par le serveur</span>
+                                    <label class="rf-stack diag-account" id="diag-source-row"><span data-i18n="diag.source">Adresse de LogWatchix vue par le serveur</span>
                                         <input type="text" id="diag-ssh-source" class="mono" maxlength="200" spellcheck="false" autocomplete="off" aria-describedby="diag-source-hint"></label>
-                                    <p class="form-hint" id="diag-source-hint" data-i18n="diag.source_hint">La clé ne sera acceptée que depuis cette adresse : copiée ailleurs, elle ne servirait à rien. Pré-remplie avec l'adresse qui sert à ouvrir Sentinel ; un test réussi montre celle que le serveur voit vraiment. Laisse vide pour ne pas limiter.</p>
+                                    <p class="form-hint" id="diag-source-hint" data-i18n="diag.source_hint">La clé ne sera acceptée que depuis cette adresse : copiée ailleurs, elle ne servirait à rien. Pré-remplie avec l'adresse qui sert à ouvrir LogWatchix ; un test réussi montre celle que le serveur voit vraiment. Laisse vide pour ne pas limiter.</p>
                                 </li>
                                 <li>
                                     <span data-i18n="diag.step_install">Colle ce bloc dans un terminal du serveur.</span>
@@ -412,7 +412,7 @@
                         <h3 data-i18n="diag.web_title">Recherche web (SearXNG)</h3>
                         <span class="diag-status" id="diag-web-status"></span>
                     </div>
-                    <p class="form-hint" data-i18n="diag.web_hint">Pour le chat et les investigations seulement. Les requêtes partent vers des moteurs publics : Sentinel refuse celles qui contiennent une adresse, un chemin ou le nom d'une de tes machines. L'analyse automatique des alertes n'y a jamais accès.</p>
+                    <p class="form-hint" data-i18n="diag.web_hint">Pour le chat et les investigations seulement. Les requêtes partent vers des moteurs publics : LogWatchix refuse celles qui contiennent une adresse, un chemin ou le nom d'une de tes machines. L'analyse automatique des alertes n'y a jamais accès.</p>
                     <p class="form-hint rf-ko hidden" id="diag-web-pause" role="status"></p>
                     <ul class="diag-links hidden" id="diag-web-links"></ul>
                     <button type="button" class="btn btn-primary btn-sm diag-add-btn hidden" id="diag-web-add" aria-controls="diag-web-add-form" aria-expanded="false"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span data-i18n="diag.add_web">Ajouter une instance</span></button>
@@ -439,14 +439,14 @@
                                 <button type="button" data-platform="unraid">Unraid</button>
                             </div>
                             <div class="diag-howto-body" data-howto="web-compose">
-                                <p class="form-hint" data-i18n-html="diag.web_compose_hint">Le fichier compose de Sentinel contient déjà ce service, sans port publié. Lance-le avec <code>docker compose --profile web up -d</code>, puis garde l'adresse proposée.</p>
+                                <p class="form-hint" data-i18n-html="diag.web_compose_hint">Le fichier compose de LogWatchix contient déjà ce service, sans port publié. Lance-le avec <code>docker compose --profile web up -d</code>, puis garde l'adresse proposée.</p>
                             </div>
                             <div class="diag-howto-body hidden" data-howto="web-unraid">
                                 <ol class="diag-steps">
                                     <li data-i18n-html="diag.web_unraid_step1">Dans l'onglet Apps, installe <b>SearXNG</b>.</li>
                                     <li data-i18n-html="diag.web_unraid_step2">Dans son <code>settings.yml</code>, généralement sous <code>/mnt/user/appdata/searxng/</code>, ajoute <code>json</code> sous <code>search: formats:</code>, à côté de <code>html</code>. Sans ça, SearXNG répond 403.</li>
                                     <li data-i18n-html="diag.web_unraid_step3">Redémarre SearXNG.</li>
-                                    <li data-i18n-html="diag.web_unraid_step4">Saisis ici son adresse, par exemple <code>http://IP-DU-SERVEUR:8080</code>, ou <code>http://searxng:8080</code> s'il est sur le même réseau Docker que Sentinel.</li>
+                                    <li data-i18n-html="diag.web_unraid_step4">Saisis ici son adresse, par exemple <code>http://IP-DU-SERVEUR:8080</code>, ou <code>http://searxng:8080</code> s'il est sur le même réseau Docker que LogWatchix.</li>
                                 </ol>
                             </div>
                         </details>
@@ -459,7 +459,7 @@
                         <h3 data-i18n="diag.cve_title">Fiches CVE (NVD)</h3>
                         <span class="diag-status" id="diag-cve-status"></span>
                     </div>
-                    <p class="form-hint" data-i18n="diag.cve_hint">Quand une alerte cite un CVE, Sentinel affiche sa fiche officielle : exploitation active (catalogue KEV de la CISA), versions touchées, score. Seul le numéro du CVE part vers NVD. La fiche informe et ne change jamais la gravité : une ligne de log peut citer n'importe quel CVE.</p>
+                    <p class="form-hint" data-i18n="diag.cve_hint">Quand une alerte cite un CVE, LogWatchix affiche sa fiche officielle : exploitation active (catalogue KEV de la CISA), versions touchées, score. Seul le numéro du CVE part vers NVD. La fiche informe et ne change jamais la gravité : une ligne de log peut citer n'importe quel CVE.</p>
                     <label class="rf-check"><input type="checkbox" id="diag-cve-enabled"> <span data-i18n="diag.cve_enable">Afficher les fiches CVE</span></label>
                     <div class="diag-actions">
                         <button type="button" class="btn btn-secondary btn-sm" id="diag-cve-test" data-i18n="diag.link_test">Tester</button>
@@ -567,7 +567,7 @@
                 <div class="cfg-row">
                     <div class="cfg-row-label">
                         <span class="cfg-label" data-i18n="config.journal_label">Fichier journal</span>
-                        <p class="form-hint" data-i18n-html="config.journal_hint">Les messages de Sentinel, conservés après un redémarrage dans <code>data/logs/sentinel.log</code> (20 Mo au plus). Aussi visibles avec <code>docker logs</code>.</p>
+                        <p class="form-hint" data-i18n-html="config.journal_hint">Les messages de LogWatchix, conservés après un redémarrage dans <code>data/logs/sentinel.log</code> (20 Mo au plus). Aussi visibles avec <code>docker logs</code>.</p>
                     </div>
                     <div class="cfg-row-control cfg-disk">
                         <span class="cfg-disk-value" id="cfg-log-size">...</span>
@@ -583,7 +583,7 @@
     <section class="rp-panel hidden" id="tab-access">
         <div class="rp-card">
             <h2 data-i18n="auth.title">Connexion à l'interface</h2>
-            <p class="form-hint" data-i18n="auth.intro">Désactivée, toute personne qui atteint Sentinel sur le réseau peut tout faire : réglages, suppressions, chat avec les outils de diagnostic. Activée, il faut une clé d'accès ou le mot de passe. La réception des logs par webhook reste ouverte, avec le jeton secret de chaque règle.</p>
+            <p class="form-hint" data-i18n="auth.intro">Désactivée, toute personne qui atteint LogWatchix sur le réseau peut tout faire : réglages, suppressions, chat avec les outils de diagnostic. Activée, il faut une clé d'accès ou le mot de passe. La réception des logs par webhook reste ouverte, avec le jeton secret de chaque règle.</p>
             <div class="cfg-row cfg-row--toggle">
                 <div class="cfg-row-label">
                     <span class="cfg-label" data-i18n="auth.state_label">État</span>
@@ -599,7 +599,7 @@
 
         <div class="rp-card">
             <h2 data-i18n="auth.passkeys_title">Clés d'accès</h2>
-            <p class="form-hint" data-i18n="auth.passkeys_hint">Une clé d'accès (passkey) se range dans Bitwarden, le gestionnaire du navigateur, Windows Hello ou le téléphone. Elle est liée au nom avec lequel tu ouvres Sentinel : une clé créée sur localhost ne sert pas sur sentinel.maison.lan.</p>
+            <p class="form-hint" data-i18n="auth.passkeys_hint">Une clé d'accès (passkey) se range dans Bitwarden, le gestionnaire du navigateur, Windows Hello ou le téléphone. Elle est liée au nom avec lequel tu ouvres LogWatchix : une clé créée sur localhost ne sert pas sur sentinel.maison.lan.</p>
             <p class="form-hint auth-context hidden" id="auth-passkey-context"></p>
             <ul class="auth-list" id="auth-passkeys"></ul>
             <div class="cfg-actions">
@@ -631,7 +631,7 @@
                 <button type="button" class="btn btn-secondary btn-sm" id="auth-logout" data-i18n="auth.logout">Se déconnecter</button>
                 <span class="form-hint cfg-result" id="auth-sessions-result" role="status"></span>
             </div>
-            <p class="form-hint" data-i18n-html="auth.reset_hint">Clés et mot de passe perdus : crée un fichier vide <code>data/reset-auth</code> dans le dossier de données de Sentinel, puis redémarre le conteneur. La connexion est désactivée, ses clés, son mot de passe et ses sessions effacés, et le fichier supprimé.</p>
+            <p class="form-hint" data-i18n-html="auth.reset_hint">Clés et mot de passe perdus : crée un fichier vide <code>data/reset-auth</code> dans le dossier de données de LogWatchix, puis redémarre le conteneur. La connexion est désactivée, ses clés, son mot de passe et ses sessions effacés, et le fichier supprimé.</p>
         </div>
     </section>
 </div>

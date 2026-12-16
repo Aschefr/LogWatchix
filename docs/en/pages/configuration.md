@@ -49,7 +49,7 @@ The temperature is set to 0.2, and analyses and the chat are written in the site
 ## 2. Notifications tab
 ![Notifications tab](../../../screenshots/log-to-llm-sentinel_config_notifications.png)
 
-* **Instance Name**: Prefixed in notification subjects, to tell several Sentinel instances apart.
+* **Instance Name**: Prefixed in notification subjects, to tell several LogWatchix instances apart.
 * **Primary Notification Method**: Dropdown selector to choose between `Email (SMTP)`, `Apprise`, or `Discord Webhook`.
 * **SMTP Settings**:
   * *SMTP Host / Port*: Address of your email provider (e.g., `smtp.gmail.com`).
@@ -74,12 +74,12 @@ The temperature is set to 0.2, and analyses and the chat are written in the site
 
 **Detected sources** lists the hosts that sent lines in the last 7 days and the rule following each one, with a link to create the rule when there is none.
 
-Sentinel listens on UDP port 514 inside the container (mapped to host port 10514 by default):
+LogWatchix listens on UDP port 514 inside the container (mapped to host port 10514 by default):
 * **Enable Syslog Receiver**: Master checkbox to activate the UDP listener.
 * **Forwarding Address (Relay)**: Enter an IP:Port to forward raw incoming Syslog packets to another destination (e.g., a secondary NAS or SIEM server).
 * **Copy Helpers**: Displays the host's LAN IP address and ports to quickly configure remote syslog clients (e.g., Unraid, routers, switches).
 
-### Sending UniFi logs to Sentinel
+### Sending UniFi logs to LogWatchix
 UniFi has **two separate syslog settings**, and the first one alone does not send network events (seen on a UDM SE with UniFi Network 10.6):
 
 | Setting | Where | What it sends |
@@ -87,7 +87,7 @@ UniFi has **two separate syslog settings**, and the first one alone does not sen
 | **Activity Logging (Syslog)** | Settings > CyberSecure > Traffic Logging | UniFi Network events (WiFi clients, threats, internet failover) and device logs |
 | **System Logging / SIEM** | Integrations (Control Plane) | UniFi OS events only (admin logins, configuration changes). Its *Send Test Event* works even when no network event is sent. |
 
-To receive network events, in **Activity Logging (Syslog)** choose **SIEM Server**, enter Sentinel's address and syslog port (10514 by default), then select the contents:
+To receive network events, in **Activity Logging (Syslog)** choose **SIEM Server**, enter LogWatchix's address and syslog port (10514 by default), then select the contents:
 * **Keep**: Clients, Security Detections, Critical, Triggers, and the others you need. Access Points and Switches send few lines.
 * **Leave out at first**: **Firewall Default Policy** and **Gateway**. With them, one network sent about 800 lines per minute, mostly firewall lines and DNS queries, which also reveal what your devices visit.
 * **Leave unchecked**: Debug Logs and Netconsole. UniFi warns that debug logs greatly increase the volume and may contain sensitive information.
@@ -117,7 +117,7 @@ The console uses **two host names**: `Dream Machine Special Edition` for UniFi O
 
 ## 5. Advanced tab
 * **Live log lines**: Number of lines shown in a rule's *Live log* tab.
-* **Log file**: Sentinel's messages are kept across restarts in `data/logs/sentinel.log`, rotated at 5 MB with 3 older files. **Download the log** gives them all as a ZIP. They are also visible with `docker logs`, and they are not part of the configuration export.
+* **Log file**: LogWatchix's messages are kept across restarts in `data/logs/sentinel.log`, rotated at 5 MB with 3 older files. **Download the log** gives them all as a ZIP. They are also visible with `docker logs`, and they are not part of the configuration export.
 * **Debug mode**: Adds the detail of each step and the full prompts and answers of Ollama calls to the log file. Prompts copy lines of your logs, so turn it off once the problem is found.
 
 The **Diagnostics** tab is described in [Infrastructure Diagnostics](../features/diagnostics.md).

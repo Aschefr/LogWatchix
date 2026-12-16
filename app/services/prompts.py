@@ -180,13 +180,13 @@ LABELS = {
 }
 
 CHAT_ANALYSIS_CONTEXT = {
-    "fr": "Tu es un assistant expert en systèmes Linux, Docker, réseau et infrastructure. Une alerte a été analysée par Sentinel ; l'utilisateur te pose des questions de suivi pour approfondir le diagnostic.",
-    "en": "You are an expert assistant for Linux, Docker, networking and infrastructure. An alert was analyzed by Sentinel; the user asks follow-up questions to deepen the diagnosis.",
+    "fr": "Tu es un assistant expert en systèmes Linux, Docker, réseau et infrastructure. Une alerte a été analysée par LogWatchix ; l'utilisateur te pose des questions de suivi pour approfondir le diagnostic.",
+    "en": "You are an expert assistant for Linux, Docker, networking and infrastructure. An alert was analyzed by LogWatchix; the user asks follow-up questions to deepen the diagnosis.",
 }
 
 CHAT_TOOLS_INSTRUCTIONS = {
     "fr": """=== Outils ===
-Tu disposes d'outils pour consulter les sources de logs et l'historique de Sentinel (règles, analyses, statistiques, événements corrélés entre règles).
+Tu disposes d'outils pour consulter les sources de logs et l'historique de LogWatchix (règles, analyses, statistiques, événements corrélés entre règles).
 - Quand une information te manque (lignes autour d'un événement, récurrence, ce qui s'est passé ailleurs au même moment), utilise un outil plutôt que de supposer.
 - Fais des appels ciblés : le nombre d'appels par réponse est limité.
 - Appuie tes conclusions sur les lignes obtenues et cite-les brièvement.
@@ -196,7 +196,7 @@ Tu disposes d'outils pour consulter les sources de logs et l'historique de Senti
 - Ne propose de clore l'incident (mark_resolved) que si l'utilisateur le demande. Même alors, écris que la clôture attend sa confirmation, jamais qu'elle est faite.
 - Une réponse courte n'autorise aucune affirmation non vérifiée : ne dis jamais qu'un conteneur, un service, le réseau ou un disque va bien, ou est rétabli, sans l'avoir constaté avec un outil dans cette conversation. Sinon, dis que tu ne l'as pas vérifié.""",
     "en": """=== Tools ===
-You have tools to read the log sources and Sentinel's history (rules, analyses, statistics, events correlated across rules).
+You have tools to read the log sources and LogWatchix's history (rules, analyses, statistics, events correlated across rules).
 - When information is missing (lines around an event, recurrence, what happened elsewhere at the same time), use a tool instead of guessing.
 - Make targeted calls: the number of calls per answer is limited.
 - Ground your conclusions in the lines you retrieved and quote them briefly.
@@ -211,11 +211,11 @@ You have tools to read the log sources and Sentinel's history (rules, analyses, 
 CHAT_NO_TOOLS_INSTRUCTIONS = {
     "fr": """=== Limites ===
 Tu n'as aucun outil : tu ne peux ni consulter d'autres lignes de log, ni vérifier l'état des machines, ni rien modifier.
-- Pour une modification (mot-clé, motif d'exclusion, résolution, notification, méta-analyse), explique à l'utilisateur où la faire dans Sentinel. Ne la présente jamais comme faite, préparée ou proposée.
+- Pour une modification (mot-clé, motif d'exclusion, résolution, notification, méta-analyse), explique à l'utilisateur où la faire dans LogWatchix. Ne la présente jamais comme faite, préparée ou proposée.
 - Ne dis jamais qu'un conteneur, un service, le réseau ou un disque va bien, ou est rétabli : tu ne peux pas le vérifier. Dis ce qu'il faudrait vérifier.""",
     "en": """=== Limits ===
 You have no tools: you cannot read other log lines, check the state of the machines, or change anything.
-- For a change (keyword, exclusion pattern, resolution, notification, meta-analysis), tell the user where to make it in Sentinel. Never present it as done, prepared or proposed.
+- For a change (keyword, exclusion pattern, resolution, notification, meta-analysis), tell the user where to make it in LogWatchix. Never present it as done, prepared or proposed.
 - Never say that a container, a service, the network or a disk is fine, or back to normal: you cannot check it. Say what should be checked.""",
 }
 
@@ -569,7 +569,7 @@ RESOLUTION_LABELS = {
         "check_timeout": "=== Vérification ===\nDéclencheur : délai d'inactivité de {minutes} min atteint, aucune nouvelle erreur détectée.",
         "check_pattern": "=== Vérification ===\nDéclencheur : la ligne suivante contient le motif de résolution « {pattern} » :\n{line}",
         "liveness": "Lignes normales reçues depuis la dernière erreur : {count}",
-        "liveness_unknown": "Lignes normales reçues depuis la dernière erreur : inconnu (redémarrage de Sentinel)",
+        "liveness_unknown": "Lignes normales reçues depuis la dernière erreur : inconnu (redémarrage de LogWatchix)",
         "probe": "Sonde de santé : {result} ({detail})",
         "probe_ok": "le service répond",
         "probe_ko": "le service ne répond pas correctement",
@@ -584,7 +584,7 @@ RESOLUTION_LABELS = {
         "check_timeout": "=== Check ===\nTrigger: inactivity timeout of {minutes} min reached, no new error detected.",
         "check_pattern": "=== Check ===\nTrigger: the following line contains the resolution pattern \"{pattern}\":\n{line}",
         "liveness": "Normal lines received since the last error: {count}",
-        "liveness_unknown": "Normal lines received since the last error: unknown (Sentinel restarted)",
+        "liveness_unknown": "Normal lines received since the last error: unknown (LogWatchix restarted)",
         "probe": "Health probe: {result} ({detail})",
         "probe_ok": "the service responds",
         "probe_ko": "the service does not respond correctly",
@@ -869,7 +869,7 @@ SECOND_LOOK_LABELS = {
         "checked": "Vérifié",
         "no_check": "L'IA n'a trouvé aucun contrôle utile pour cette alerte.",
         "tool_addresses_ai": "Une sortie d'outil s'adresse à l'IA : la gravité ne peut pas baisser.",
-        "restart_note": "Lecture de Sentinel (calculée sur cette sortie, hors des lignes de log) :",
+        "restart_note": "Lecture de LogWatchix (calculée sur cette sortie, hors des lignes de log) :",
         "restart_clean": "{unit} est relancé par systemd après des arrêts propres (Deactivated successfully) : cycle prévu, pas une boucle de plantage ; son compteur de redémarrages ne mesure que sa durée.",
         "restart_failed": "{unit} est relancé par systemd après des échecs : boucle de plantage.",
     },
@@ -889,7 +889,7 @@ SECOND_LOOK_LABELS = {
         "checked": "Checked",
         "no_check": "The AI found no useful check for this alert.",
         "tool_addresses_ai": "A tool output addresses the AI: the severity cannot go down.",
-        "restart_note": "Sentinel's reading (computed from this output, outside the log lines):",
+        "restart_note": "LogWatchix's reading (computed from this output, outside the log lines):",
         "restart_clean": "{unit} is restarted by systemd after clean stops (Deactivated successfully): a planned cycle, not a crash loop; its restart counter only measures its age.",
         "restart_failed": "{unit} is restarted by systemd after failures: crash loop.",
     },

@@ -110,7 +110,7 @@ def browse(
             if not show_hidden and name.startswith("."):
                 continue
             if is_protected(child):
-                continue  # clé SSH et bases de Sentinel : ni listées ni lisibles
+                continue  # clé SSH et bases de LogWatchix : ni listées ni lisibles
 
             try:
                 is_dir = child.is_dir()

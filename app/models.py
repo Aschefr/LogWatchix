@@ -502,12 +502,12 @@ class DiagnosticLink(Base):
     # La plateforme se déduit de l'utilisateur : root sur Unraid, le compte créé par le bloc sur Linux (jamais root)
     ssh_source = Column(String, default="")          # adresses mises dans from= du dernier bloc copié pour ce serveur
     ssh_script_version = Column(String, default="")  # version du script au dernier test réussi ; "0" : script sans numéro
-    ssh_client_ip = Column(String, default="")       # adresse de Sentinel vue par le serveur au dernier test réussi
+    ssh_client_ip = Column(String, default="")       # adresse de LogWatchix vue par le serveur au dernier test réussi
     created_at = Column(DateTime, default=datetime.utcnow)
 
 
 class SourceConnection(Base):
-    """Connexion à une source que Sentinel lit lui-même : Home Assistant (URL, jeton) ou serveur MQTT."""
+    """Connexion à une source que LogWatchix lit lui-même : Home Assistant (URL, jeton) ou serveur MQTT."""
     __tablename__ = "source_connections"
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, nullable=False)

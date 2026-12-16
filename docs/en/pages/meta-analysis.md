@@ -55,7 +55,7 @@ The model, the context size and the other AI settings have a single place: the [
 ---
 
 ## 4. How a Report Is Built
-* **Aggregated context**: Instead of pasting every analysis, Sentinel groups identical events (same message once timestamps, IPs, ports and IDs are ignored) and sends one line per group: occurrence count, first/last occurrence, hours of occurrence, severity, unresolved count, a sample line and the latest analysis summary. Each rule gets its totals, resolution rate, MTTR and current alert state, and rules without alerts are listed.
+* **Aggregated context**: Instead of pasting every analysis, LogWatchix groups identical events (same message once timestamps, IPs, ports and IDs are ignored) and sends one line per group: occurrence count, first/last occurrence, hours of occurrence, severity, unresolved count, a sample line and the latest analysis summary. Each rule gets its totals, resolution rate, MTTR and current alert state, and rules without alerts are listed.
 * **Every analysis of the period counts**: most periods fit once grouped. If the context is still too small, the most serious rules and events come first, and the synthesis is told how many were left out.
 * **Trend vs. previous run**: The TL;DR of the previous synthesis is included, so the model can flag what is new, persistent or gone.
 * **Structured result**: Each synthesis has an overall status (🟢 OK / 🟠 Degraded / 🔴 Critical), a short TL;DR, key points, the detailed synthesis and recommendations.

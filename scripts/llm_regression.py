@@ -11,7 +11,7 @@ Format d'un cas (fichier JSON = liste de cas) :
      "context_before": ["..."], "context_after": ["..."], "expected": "warning" | ["info", "warning"]}
 
 Gardez vos cas réels (noms d'hôtes, IP) dans data/, qui n'est pas versionné.
-Sans --url/--model/--ctx, la configuration est lue dans la base de Sentinel.
+Sans --url/--model/--ctx, la configuration est lue dans la base de LogWatchix.
 """
 import argparse
 import asyncio
@@ -36,7 +36,7 @@ def load_config(args) -> dict:
         from app.services.app_config import load_config_dict
         config = load_config_dict()
     except Exception as e:
-        print(f"(configuration Sentinel illisible : {e} — valeurs par défaut / arguments utilisés)")
+        print(f"(configuration LogWatchix illisible : {e} — valeurs par défaut / arguments utilisés)")
     for key, val in (("ollama_url", args.url), ("ollama_model", args.model), ("ollama_ctx", args.ctx)):
         if val:
             config[key] = val

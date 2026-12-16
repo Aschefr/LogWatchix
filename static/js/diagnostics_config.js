@@ -2,7 +2,7 @@
 //
 // Chaque carte : la liste des connexions, un bouton « Ajouter » qui ouvre le formulaire d'ajout, et sur chaque
 // connexion ses actions (Tester, Modifier, Supprimer ; pour un serveur SSH aussi son bloc d'installation et son bloc
-// de retrait). La clé de Sentinel est unique, commune à tous les serveurs.
+// de retrait). La clé de LogWatchix est unique, commune à tous les serveurs.
 
 const DIAG = {
     platform: { docker: 'compose', ssh: 'linux', web: 'compose' },
@@ -89,7 +89,7 @@ const DOCKER_COMPOSE_SNIPPET = `  docker-proxy:
       POST: 0         # aucune écriture : ni start, ni stop, ni restart, ni exec
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-    # aucune section "ports:" : seul Sentinel le joint, par le réseau du compose`;
+    # aucune section "ports:" : seul LogWatchix le joint, par le réseau du compose`;
 
 function dT(key, fallback) {
     const v = window.t ? window.t(key) : key;
@@ -129,13 +129,13 @@ function diagLinkRules(l) {
     return l.rules.join(', ');
 }
 
-/** What the last test of a server reported: its script version and the address it sees Sentinel from. */
+/** What the last test of a server reported: its script version and the address it sees LogWatchix from. */
 function sshMeta(l) {
     const parts = [];
     if (l.script_version) parts.push(l.script_version === '0'
         ? dT('diag.script_unnumbered', 'script sans numéro de version')
         : dT('diag.script_v', 'script v{v}').replace('{v}', l.script_version));
-    if (l.ssh_client_ip) parts.push(dT('diag.client_seen', 'le serveur voit Sentinel depuis {ip}').replace('{ip}', l.ssh_client_ip));
+    if (l.ssh_client_ip) parts.push(dT('diag.client_seen', 'le serveur voit LogWatchix depuis {ip}').replace('{ip}', l.ssh_client_ip));
     return parts.join(' · ');
 }
 
@@ -197,7 +197,7 @@ function renderLinks(kind) {
     renderAddArea(kind);
 }
 
-/** The add form is open when there is nothing yet, or after a click on « Ajouter ». A server needs Sentinel's key first. */
+/** The add form is open when there is nothing yet, or after a click on « Ajouter ». A server needs LogWatchix's key first. */
 function renderAddArea(kind) {
     const has = diagLinks(kind).length > 0;
     const keyOk = kind !== 'ssh' || hasKey();
@@ -259,11 +259,11 @@ function platformName(p) {
 function fillBlockPanel(l, panel) {
     const source = l.ssh_source || l.ssh_client_ip || defaultSource();
     const intro = (l.ssh_platform === 'linux'
-        ? dT('diag.block_hint_linux', 'Bloc pour ce serveur : {platform}, compte {account}. Recolle-le après une mise à jour de Sentinel ou de sa clé : il remplace la clé et le script déjà installés, sans rien créer en double.')
-        : dT('diag.block_hint_unraid', 'Bloc pour ce serveur : {platform}, utilisateur root. Recolle-le après une mise à jour de Sentinel ou de sa clé : il remplace la clé et le script déjà installés, sans rien créer en double.'))
+        ? dT('diag.block_hint_linux', 'Bloc pour ce serveur : {platform}, compte {account}. Recolle-le après une mise à jour de LogWatchix ou de sa clé : il remplace la clé et le script déjà installés, sans rien créer en double.')
+        : dT('diag.block_hint_unraid', 'Bloc pour ce serveur : {platform}, utilisateur root. Recolle-le après une mise à jour de LogWatchix ou de sa clé : il remplace la clé et le script déjà installés, sans rien créer en double.'))
         .replace('{platform}', platformName(l.ssh_platform)).replace('{account}', l.ssh_user);
     panel.innerHTML = `<p class="form-hint">${escapeHtml(intro)}</p>
-        <label class="rf-stack diag-account"><span>${escapeHtml(dT('diag.source', 'Adresse de Sentinel vue par le serveur'))}</span>
+        <label class="rf-stack diag-account"><span>${escapeHtml(dT('diag.source', 'Adresse de LogWatchix vue par le serveur'))}</span>
             <input type="text" class="mono" data-block-source maxlength="200" spellcheck="false" autocomplete="off"></label>
         <p class="form-hint">${escapeHtml(dT('diag.source_hint', 'La clé ne sera acceptée que depuis cette adresse.'))}</p>
         <pre class="diag-code" data-block-code></pre>
@@ -287,8 +287,8 @@ async function loadBlock(l, panel) {
 
 async function fillRemovePanel(l, panel) {
     const hint = (l.ssh_platform === 'linux'
-        ? dT('diag.remove_hint_linux', 'Colle ce bloc dans un terminal de ce serveur : il retire la clé de Sentinel, le script et le compte {account}. Supprime ensuite la connexion ici.')
-        : dT('diag.remove_hint_unraid', 'Colle ce bloc dans le terminal d’Unraid : il retire la clé de Sentinel et le script. Supprime ensuite la connexion ici.'))
+        ? dT('diag.remove_hint_linux', 'Colle ce bloc dans un terminal de ce serveur : il retire la clé de LogWatchix, le script et le compte {account}. Supprime ensuite la connexion ici.')
+        : dT('diag.remove_hint_unraid', 'Colle ce bloc dans le terminal d’Unraid : il retire la clé de LogWatchix et le script. Supprime ensuite la connexion ici.'))
         .replace('{account}', l.ssh_user);
     panel.innerHTML = `<p class="form-hint">${escapeHtml(hint)}</p><pre class="diag-code" data-remove-code></pre>
         <div class="diag-actions"><button type="button" class="btn btn-secondary btn-sm" data-panel-copy="remove">${escapeHtml(dT('common.copy', 'Copier'))}</button></div>`;
@@ -368,7 +368,7 @@ async function runLinkTest(kind, values, linkId = null) {
     return apiFetch('/api/diagnostics/ssh/test', { method: 'POST', body: { ssh_host: values.ssh_host, ssh_port: values.ssh_port, ssh_user: values.ssh_user, link_id: linkId } });
 }
 
-/** One line for a successful test. For a server: connected, fingerprint, and the address it sees Sentinel from,
+/** One line for a successful test. For a server: connected, fingerprint, and the address it sees LogWatchix from,
  *  with a warning when the block limits the key to another address. */
 function testSummary(kind, res, source, saved) {
     const tail = saved ? ` · ${dT('diag.saved_ok', 'enregistré')}` : '';
@@ -377,7 +377,7 @@ function testSummary(kind, res, source, saved) {
     let seenNote = '';
     const typed = (source || '').trim();
     if (res.client_ip && typed && !typed.split(/[,\s]+/).includes(res.client_ip) && !typed.includes('/')) {
-        seenNote = ' ' + dT('diag.client_mismatch', 'Le bloc limite la clé à {src}, mais le serveur voit Sentinel depuis {ip} : corrige l’adresse avant de recoller le bloc.')
+        seenNote = ' ' + dT('diag.client_mismatch', 'Le bloc limite la clé à {src}, mais le serveur voit LogWatchix depuis {ip} : corrige l’adresse avant de recoller le bloc.')
             .replace('{src}', typed).replace('{ip}', res.client_ip);
     }
     if (res.script_outdated) return { ok: false, text: dT('diag.script_outdated', '⚠ Connecté, mais le script installé sur le serveur est ancien : recolle son bloc d’installation.') + tail + seenNote };
@@ -575,8 +575,8 @@ async function renderSnippet() {
     }
 }
 
-/** Address the server sees Sentinel from, for the key's from= option: the one a successful test reported (kept in this
- *  browser, or on a saved server), else the address used to open Sentinel when it is an IP. A host name is left out:
+/** Address the server sees LogWatchix from, for the key's from= option: the one a successful test reported (kept in this
+ *  browser, or on a saved server), else the address used to open LogWatchix when it is an IP. A host name is left out:
  *  it may not be what the server sees. */
 const DIAG_SOURCE_KEY = 'sentinel_diag_source';
 function defaultSource() {

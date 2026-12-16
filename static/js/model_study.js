@@ -1,4 +1,4 @@
-/* Choix des modèles conseillés : données de l'étude et règles communes à Sentinel, OmniBank et Alanbix
+/* Choix des modèles conseillés : données de l'étude et règles communes à LogWatchix, OmniBank et Alanbix
    (méthode décidée avec l'utilisateur le 2026-11-09, voir docs/en/features/recommended-models.md).
    Les étiquettes ne sont pas écrites à la main : elles sortent des règles ci-dessous, appliquées aux mesures.
 

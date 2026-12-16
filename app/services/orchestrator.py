@@ -431,7 +431,7 @@ class Orchestrator:
         det_id_label = f" [ID: {detection_id}]" if detection_id else ""
         logger.debug("Notification", f"Envoi notification via '{config.get('notification_method')}' pour règle '{rule.name}'")
         instance_prefix = f"[{config.get('instance_name')}] " if config.get('instance_name') else ""
-        subject = f"{instance_prefix}[Sentinel] {nt('alert', lang)} {severity.upper()} : {rule.name}{det_id_label}"
+        subject = f"{instance_prefix}[LogWatchix] {nt('alert', lang)} {severity.upper()} : {rule.name}{det_id_label}"
         
         severity_emoji = "🔴" if severity == "critical" else "🟠" if severity == "warning" else "🔵"
         
@@ -450,7 +450,7 @@ class Orchestrator:
         
         # Si Apprise ou Discord, on prépare une version plus lisible pour Discord/Telegram (souvent Markdown)
         if config.get("notification_method") in ("apprise", "discord"):
-            body = f"""### {severity_emoji} {nt('alert', lang)} Sentinel : {rule.name}
+            body = f"""### {severity_emoji} {nt('alert', lang)} LogWatchix : {rule.name}
 **ID:** `{detection_id or 'N/A'}` | **{nt('severity', lang)}:** {severity.upper()}
 **{nt('keywords', lang)}:** {', '.join(matched_keywords) if matched_keywords else 'N/A'}
 
@@ -469,7 +469,7 @@ class Orchestrator:
         is_short_channel = config.get("notification_method") in ("apprise", "discord")
         if is_short_channel and len(body) > max_chars and analysis.summary:
             # Résumé structuré déjà produit par l'analyse : pas de second appel LLM
-            notify_body = f"""### {severity_emoji} {nt('alert', lang)} Sentinel ({nt('analysis_summary', lang)}) : {rule.name}
+            notify_body = f"""### {severity_emoji} {nt('alert', lang)} LogWatchix ({nt('analysis_summary', lang)}) : {rule.name}
 **ID:** `{detection_id or 'N/A'}` | **{nt('severity', lang)}:** {severity.upper()}
 
 **{nt('analysis_summary', lang)} :**
@@ -506,7 +506,7 @@ class Orchestrator:
                     summary = "[Erreur Ollama] Délai d'attente dépassé pour le résumé (60s)"
             if not (isinstance(summary, str) and summary.startswith("[Erreur Ollama]")):
                 logger.add_ollama_log(summary_prompt, summary, detection_id)
-                notify_body = f"""### {severity_emoji} {nt('alert', lang)} Sentinel ({nt('analysis_summary', lang)}) : {rule.name}
+                notify_body = f"""### {severity_emoji} {nt('alert', lang)} LogWatchix ({nt('analysis_summary', lang)}) : {rule.name}
 **ID:** `{detection_id or 'N/A'}` | **{nt('severity', lang)}:** {severity.upper()}
 
 **{nt('analysis_summary', lang)} :**

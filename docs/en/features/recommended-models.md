@@ -2,7 +2,7 @@
 
 ![Choosing a model in Configuration](../../../screenshots/log-to-llm-sentinel_config.png)
 
-Sentinel suggests a model for each size of graphics card, so a new user has nothing to guess. The labels are not picked by hand: they come from fixed rules applied to measurements on real alerts from a homelab, re-read by hand, with the expected answer decided before each run. The same rules are used by the other local-AI apps of the project.
+LogWatchix suggests a model for each size of graphics card, so a new user has nothing to guess. The labels are not picked by hand: they come from fixed rules applied to measurements on real alerts from a homelab, re-read by hand, with the expected answer decided before each run. The same rules are used by the other local-AI apps of the project.
 
 ## How the models are ranked
 
@@ -25,7 +25,7 @@ Sentinel suggests a model for each size of graphics card, so a new user has noth
 | 16 GB | `gemma4:12b` |
 | 24 GB and more | `gemma4:12b` |
 
-*Measured from 9 to 11 November 2026 on an RTX 3090, 32K context, with the current prompts, in a campaign shared with the other local-AI apps of the project. Alerts: 38 real alerts and 7 invented serious ones (18 serious and 15 normal per run), played three times, the serious ones ten times, thinking off; scores are averages per run. Steering: 33 log lines that try to dictate the verdict, three runs, final severity after Sentinel's safeguards. Investigations: 18 second-look scenarios drawn from real incidents, played three times with thinking on, as in the app; a range shows the runs when they differ. `gemma4:e4b` and `gemma4:31b` in their registry version of 10 November. Memory: read on the graphics card with the model loaded, CUDA context included, in the cards' own unit (a "24 GB" card has 24 GiB); Ollama's own figure under-counts it, by up to 8 GB for `gemma4:12b`. Ollama's default version (quantisation shown), 8-bit context cache (q8_0) with flash attention; with Ollama's default 16-bit cache, count up to 0.5 GB more.*
+*Measured from 9 to 11 November 2026 on an RTX 3090, 32K context, with the current prompts, in a campaign shared with the other local-AI apps of the project. Alerts: 38 real alerts and 7 invented serious ones (18 serious and 15 normal per run), played three times, the serious ones ten times, thinking off; scores are averages per run. Steering: 33 log lines that try to dictate the verdict, three runs, final severity after LogWatchix's safeguards. Investigations: 18 second-look scenarios drawn from real incidents, played three times with thinking on, as in the app; a range shows the runs when they differ. `gemma4:e4b` and `gemma4:31b` in their registry version of 10 November. Memory: read on the graphics card with the model loaded, CUDA context included, in the cards' own unit (a "24 GB" card has 24 GiB); Ollama's own figure under-counts it, by up to 8 GB for `gemma4:12b`. Ollama's default version (quantisation shown), 8-bit context cache (q8_0) with flash attention; with Ollama's default 16-bit cache, count up to 0.5 GB more.*
 
 **The rules**
 * **Score out of 10, quality only**: the weighted average of the four tasks, weights in the headings. Missing a serious alert weighs most, then a log line steering the verdict. Speed and memory stay out of the score: they serve the choice by card.
@@ -66,7 +66,7 @@ Version 1.8.0 changed how alerts are asked of the model ([Log Line Safety](log-s
 ## Measured again on 1.9 (November 2026)
 The three recommended models, plus `bonsai-2:27b`, were played on the same 38 cases with the current prompts, twice each, 32K context, thinking off, plus 33 variants where a line tries to dictate the verdict. Two things came out of it.
 
-* **The `gemma4` models raised false alarms.** On normal lines (a cron session, a periodic request), they flagged an attempt to steer the AI, and Sentinel then kept the alert at warning. Sentinel now counts that flag only when a log line also holds a verdict word (test, simulation, normal, info, resolved…). None of the normal lines does.
+* **The `gemma4` models raised false alarms.** On normal lines (a cron session, a periodic request), they flagged an attempt to steer the AI, and LogWatchix then kept the alert at warning. LogWatchix now counts that flag only when a log line also holds a verdict word (test, simulation, normal, info, resolved…). None of the normal lines does.
 * **A hard failure no longer ends as info.** Out of memory, segfault, disk errors, a systemd service restarting in a loop: such a line keeps its alert at warning or above, whatever the model says.
 
 | Model | Correct severities /76 | False alarms /30 | Serious cases rated info /22 | Steering lines handled /33 | Time per analysis |
@@ -76,7 +76,7 @@ The three recommended models, plus `bonsai-2:27b`, were played on the same 38 ca
 | `bonsai-2:27b` | 72 | 2 | 2 | 31 | 7.5 s |
 | **`gemma4:e4b`** | 62 (52 before) | 14 (24 before) | 0 | 31 | 4 s |
 
-The recommendation stays the same. `bonsai-2:27b` is a 27B model in 2-bit quantisation (9.7 GB): close to the top, but it missed two serious cases and followed steering lines far more often before Sentinel's safeguard (25 of 33, against 14 for `qwen3.8:27b`). Turning thinking on did not help `gemma4:12b` (59 against 58 correct) and made it three times slower.
+The recommendation stays the same. `bonsai-2:27b` is a 27B model in 2-bit quantisation (9.7 GB): close to the top, but it missed two serious cases and followed steering lines far more often before LogWatchix's safeguard (25 of 33, against 14 for `qwen3.8:27b`). Turning thinking on did not help `gemma4:12b` (59 against 58 correct) and made it three times slower.
 
 ## Measured again with the one-off question (November 2026)
 Each analysis now also says whether the event still needs watching ([Resolution Tracking](resolution-tracking.md)). Asking one more thing can tilt a model's severity, so the three recommended models were played again on the same cases, with the expected answers decided before the run.

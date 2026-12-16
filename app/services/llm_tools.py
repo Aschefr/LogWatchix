@@ -237,7 +237,7 @@ def find_correlated_events(db, time=None, analysis_id=None, window_minutes=10, r
     out = [f"Événements entre {lo.strftime('%Y-%m-%d %H:%M')} et {hi.strftime('%Y-%m-%d %H:%M')} UTC :"]
     alerts = db.query(Analysis).filter(Analysis.analyzed_at >= lo, Analysis.analyzed_at <= hi).order_by(Analysis.analyzed_at).limit(20).all()
     names = {r.id: r.name for r in db.query(Rule).all()}
-    out.append(f"\nAlertes Sentinel ({len(alerts)}) :")
+    out.append(f"\nAlertes LogWatchix ({len(alerts)}) :")
     out += [f"- #{x.id} {x.analyzed_at.strftime('%H:%M:%S')} {names.get(x.rule_id, '?')} [{x.severity}] {short_summary(x, 160)}" for x in alerts] or ["- aucune"]
 
     budget = MAX_LINES
@@ -738,7 +738,7 @@ TOOLS = [
         {"analysis_id": _INT, "rule_id": _INT, "anchor": {"type": "string"}, "before": _INT, "after": _INT}),
     _fn("search_logs", "Cherche une chaîne (insensible à la casse, pas de regex) dans la source d'une règle ; renvoie les occurrences les plus récentes (100 max) et le total.",
         {"rule_id": _INT, "query": {"type": "string"}, "max_results": _INT}, ["rule_id", "query"]),
-    _fn("find_correlated_events", "Ce qui s'est passé sur TOUTES les règles autour d'un instant : alertes Sentinel et lignes de logs horodatées. Instant donné par analysis_id ou time ('AAAA-MM-JJ HH:MM', UTC). Fenêtre ±window_minutes (30 max).",
+    _fn("find_correlated_events", "Ce qui s'est passé sur TOUTES les règles autour d'un instant : alertes LogWatchix et lignes de logs horodatées. Instant donné par analysis_id ou time ('AAAA-MM-JJ HH:MM', UTC). Fenêtre ±window_minutes (30 max).",
         {"analysis_id": _INT, "time": {"type": "string"}, "window_minutes": _INT, "rule_ids": {"type": "array", "items": _INT}}),
     _fn("list_analyses", "Liste les analyses (alertes) récentes avec leur résumé, filtrables par règle et sévérité (30 max).",
         {"rule_id": _INT, "severity": {"type": "string", "enum": ["info", "warning", "critical"]}, "since_hours": _INT, "limit": _INT}),

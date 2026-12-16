@@ -435,7 +435,7 @@ function reportHtml(r) {
         return `<div class="meta-verdict">
                 <div class="meta-verdict-state"><span class="rp-dot rp-dot--${state.dot}"></span><strong>${escapeHtml(state.label)}</strong>
                     <span class="rp-muted">${escapeHtml(fmtDateTime(r.created_at))}</span>${back}</div>
-                <p class="meta-tldr">${escapeHtml(mT('meta.failed_text', 'La période reste à analyser : Sentinel réessaie toutes les heures.'))}</p>
+                <p class="meta-tldr">${escapeHtml(mT('meta.failed_text', 'La période reste à analyser : LogWatchix réessaie toutes les heures.'))}</p>
             </div>
             <pre class="meta-entry-line">${escapeHtml(r.ollama_response || '')}</pre>
             <div class="meta-result-actions">

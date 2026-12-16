@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.19.0] - 2026-12-16
 
 ### Changed
 - **New name: LogWatchix** (formerly Log to LLM Sentinel). "Sentinel" was too close to other log and security products. Same app, same data: the interface, notifications, documentation and AI instructions now say LogWatchix. Notification subjects now start with `[LogWatchix]` instead of `[Sentinel]`: update any mail filter that relies on the old prefix. Nothing to change in an existing installation: the `SENTINEL_*` settings, the data folder, the `sentinel-diag` account on diagnosed servers and the browser settings keep their names. LogWatchix is an independent project, not related to the Logwatch tool.

@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.17.3] - 2026-12-16
 
 ### Fixed
 - **A log file replaced by an identical copy is no longer read again from the start**: some tools rewrite a log every night as a new file with the same content (seen with Nextcloud's `nextcloud.log`). Sentinel took it for a new file, read it from the beginning and raised the old errors again as a fresh alert, every night. It now checks that the new file holds the same bytes up to where it had stopped, and carries on from there. A real rotation or a new file is still read from the start.

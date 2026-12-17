@@ -185,6 +185,7 @@ def _analysis_dict(a: Analysis, rule_name: str, recurrence: dict) -> dict:
         "triggered_line": a.triggered_line,
         "ollama_response": a.ollama_response,
         "reused_from": a.reused_from,
+        "answered_by": a.answered_by,
         "severity": a.severity,
         "detection_id": a.detection_id,
         "viewed": a.viewed,

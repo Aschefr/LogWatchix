@@ -3426,6 +3426,13 @@ button.collapse-toggle:hover { color: var(--text-primary); }
 .cfg-input-action input, .cfg-input-action select { flex: 1; min-width: 0; }
 .cfg-row-control.cfg-input-action { flex-direction: row; }
 .cfg-row-control .preset-chips { margin: 0; }
+/* Instances IA et secours : une ligne par serveur, son état dessous */
+.ai-instances, .ai-fallbacks { display: flex; flex-direction: column; gap: 0.6rem; }
+.ai-instances:empty, .ai-fallbacks:empty { display: none; }
+.ai-instance { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; gap: 0.25rem 0.5rem; align-items: center; }
+.ai-instance-state { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.4rem; color: var(--text-secondary); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.ai-fallback { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; gap: 0.5rem; align-items: center; }
+.ai-instance-remove, .ai-fb-remove { min-width: 2rem; }
 .cfg-unit { display: flex; align-items: center; gap: 0.5rem; }
 .cfg-unit span { color: var(--text-secondary); font-size: 0.85rem; }
 .cfg-progress { height: 6px; background: var(--bg-secondary); border-radius: 3px; overflow: hidden; margin-bottom: 0.4rem; }

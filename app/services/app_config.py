@@ -2,6 +2,7 @@ from typing import Optional
 
 from app.database import SessionLocal
 from app.models import GlobalConfig
+from app.services import ai_instances
 
 # Mesurés sur de vraies alertes : voir docs/en/features/recommended-models.md
 ANALYSIS_TEMPERATURE = 0.2
@@ -23,8 +24,11 @@ def log_chars_for(ctx: int) -> int:
 
 
 def config_to_dict(config: Optional[GlobalConfig]) -> dict:
-    """Source unique de la configuration (LLM + notifications) sous forme de dict, avec valeurs par défaut."""
-    return {
+    """Source unique de la configuration (LLM + notifications) sous forme de dict, avec valeurs par défaut.
+    Tient aussi à jour le registre des secours lu par OllamaService."""
+    instances = ai_instances.instances_from(config)
+    fallbacks = ai_instances.fallbacks_from(config, instances)
+    out = {
         "smtp_host": config.smtp_host if config else "",
         "smtp_port": config.smtp_port if config else 587,
         "smtp_user": config.smtp_user if config else "",
@@ -58,7 +62,11 @@ def config_to_dict(config: Optional[GlobalConfig]) -> dict:
         "second_look_may_lower": bool(config and config.second_look_may_lower),
         "chat_ollama_url": ((config.chat_ollama_url or "") if config else "").strip(),
         "chat_ollama_model": ((config.chat_ollama_model or "") if config else "").strip(),
+        "ai_instances": instances,
+        "ollama_fallbacks": fallbacks,
     }
+    ai_instances.set_route(out["ollama_url"], out["ollama_model"], fallbacks, instances)
+    return out
 
 
 def _same_server(a: str, b: str) -> bool:

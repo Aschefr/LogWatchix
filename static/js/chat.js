@@ -174,19 +174,31 @@ async function loadChatModels() {
     const hint = byId('chat-model-hint');
     let res;
     try { res = await apiFetch('/chat/api/models'); } catch (e) { hint.textContent = e.message; return; }
-    const models = res.models || [];
-    const current = res.chat_ollama_model || '';
-    const same = T('chat.model_same', 'Comme les analyses ({model})').replace('{model}', res.analysis_ollama_model || '');
-    const opts = [`<option value="">${escapeHtml(same)}</option>`]
-        .concat(models.map(m => `<option value="${escapeAttr(m)}">${escapeHtml(m)}</option>`));
-    if (current && !models.includes(current)) opts.push(`<option value="${escapeAttr(current)}">${escapeHtml(current)}</option>`);
-    select.innerHTML = opts.join('');
-    select.value = current;
-    const parts = [res.models === null
-        ? T('chat.model_unreachable', 'Le serveur du chat ne répond pas : liste indisponible.')
-        : T('chat.model_only_chat', 'Pour le chat seulement : les analyses gardent {model}.').replace('{model}', res.analysis_ollama_model || '')];
-    if (res.chat_ollama_url) parts.push(T('chat.model_server', 'Serveur du chat : {url}.').replace('{url}', res.server));
-    hint.textContent = parts.join(' ');
+    const analysis = `${res.analysis_ollama_model || ''} · ${res.analysis_instance || ''}`;
+    // Serveur du chat sans modèle (réglage de la 1.20.0) : le modèle des analyses, sur ce serveur-là
+    const currentModel = res.chat_ollama_model || (res.chat_ollama_url ? res.analysis_ollama_model || '' : '');
+    const currentUrl = (res.chat_ollama_url || res.analysis_ollama_url || '').toLowerCase().replace(/\/+$/, '').replace(/\/api(\/generate|\/chat)?$/, '');
+    const current = currentModel ? `${currentUrl}|${currentModel}` : '';
+    let found = !current;
+    let currentDown = false;
+    const groups = [`<option value="">${escapeHtml(T('chat.model_same', 'Comme les analyses ({model})').replace('{model}', analysis))}</option>`];
+    (res.instances || []).forEach(inst => {
+        const key = inst.url.toLowerCase();
+        const models = inst.models || [];
+        let opts = models.map(m => `<option value="${escapeAttr(`${key}|${m}`)}">${escapeHtml(m)}</option>`).join('');
+        if (key === currentUrl && currentModel && !models.includes(currentModel)) {
+            opts = `<option value="${escapeAttr(current)}">${escapeHtml(T('chat.model_absent', '{model} (absent)').replace('{model}', currentModel))}</option>` + opts;
+            currentDown = inst.models === null;
+        }
+        if (key === currentUrl) found = true;
+        if (!opts) opts = `<option disabled>${escapeHtml(T('chat.model_instance_down', 'Injoignable'))}</option>`;
+        groups.push(`<optgroup label="${escapeAttr(inst.name)}">${opts}</optgroup>`);
+    });
+    select.innerHTML = groups.join('');
+    select.value = found ? current : '';
+    hint.textContent = currentDown
+        ? T('chat.model_unreachable', "L'instance du chat ne répond pas : choisis un autre modèle, ou reviens au réglage des analyses.")
+        : T('chat.model_only_chat', 'Pour le chat seulement : les analyses gardent {model}.').replace('{model}', analysis);
 }
 
 function toggleModelPanel(open) {
@@ -198,10 +210,11 @@ function toggleModelPanel(open) {
     if (show) loadChatModels();
 }
 
-async function chooseChatModel(model) {
+async function chooseChatModel(value) {
     const hint = byId('chat-model-hint');
+    const [url, model] = value ? [value.slice(0, value.lastIndexOf('|')), value.slice(value.lastIndexOf('|') + 1)] : ['', ''];
     try {
-        await apiFetch('/chat/api/model', { method: 'POST', body: { model } });
+        await apiFetch('/chat/api/model', { method: 'POST', body: { url, model } });
         await refreshStatus();
         await loadChatModels();
     } catch (e) { hint.textContent = e.message; }

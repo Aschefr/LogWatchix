@@ -199,6 +199,10 @@ def init_db():
         # Serveur et modèle propres au Log chat (vide : comme les analyses)
         "ALTER TABLE global_config ADD COLUMN chat_ollama_url VARCHAR DEFAULT ''",
         "ALTER TABLE global_config ADD COLUMN chat_ollama_model VARCHAR DEFAULT ''",
+        # Instances IA nommées et secours des analyses
+        "ALTER TABLE global_config ADD COLUMN ai_instances_json TEXT DEFAULT '[]'",
+        "ALTER TABLE global_config ADD COLUMN ollama_fallbacks_json TEXT DEFAULT '[]'",
+        "ALTER TABLE analyses ADD COLUMN answered_by VARCHAR",
     ]
 
     with engine.connect() as conn:

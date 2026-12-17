@@ -242,6 +242,7 @@ class Analysis(Base):
     summary = Column(Text, nullable=True)        # Résumé court (sortie structurée) — notifications, méta-analyse
     analysis_json = Column(Text, nullable=True)  # Réponse structurée brute du LLM
     prompt_json = Column(Text, nullable=True)    # Messages exacts envoyés au LLM (audit)
+    answered_by = Column(String, nullable=True)  # « modèle · instance » quand un secours a répondu à la place du principal
     severity = Column(String, default="info")
     notified = Column(Boolean, default=False)
     viewed = Column(Boolean, default=False)
@@ -327,6 +328,8 @@ class GlobalConfig(Base):
     chat_system_prompt = Column(Text, default="")
     chat_ollama_url = Column(String, default="")  # Serveur Ollama du Log chat ; vide : celui des analyses
     chat_ollama_model = Column(String, default="")  # Modèle du Log chat ; vide : celui des analyses
+    ai_instances_json = Column(Text, default="[]")  # [{name, url}] : les serveurs Ollama nommés
+    ollama_fallbacks_json = Column(Text, default="[]")  # [{url, model}] : secours des analyses, dans l'ordre
     chat_lang = Column(String, default="")  # Plus utilisée : le chat suit la langue du site
     cve_lookup_enabled = Column(Boolean, default=False)  # fiches CVE depuis NVD : une sortie vers Internet, au choix
     # Second regard pendant l'analyse automatique : contrôles en lecture seule sur les connexions de la règle

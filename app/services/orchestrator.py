@@ -268,6 +268,7 @@ class Orchestrator:
         parsed = guard_log_instruction(parsed, raw_lines["lines"] + context_lines, lang)
         # Sans réponse de l'IA, « info » n'est pas un verdict : l'alerte attend une nouvelle analyse (analysis_retry)
         parsed["failed"] = failed
+        parsed["answered_by"] = None if failed else res.get("answered_by")
         logger.debug("Orchestrator", f"Réponse Ollama reçue : {parsed['markdown'][:200]}")
         logger.add_ollama_log(messages_to_text(messages), parsed["markdown"], detection_id)
         return {"events_text": events_text, "context": context, "messages": messages, **parsed}
@@ -293,6 +294,7 @@ class Orchestrator:
         analysis.context_before_json = json.dumps(ctx.get("before") or [], ensure_ascii=False)
         analysis.context_after_json = json.dumps(ctx.get("after") or [], ensure_ascii=False)
         analysis.reused_from = None  # un vrai résultat de l'IA, y compris quand on relance une analyse reprise
+        analysis.answered_by = result.get("answered_by")  # un secours a répondu : l'alerte le dit
 
     def reused_result(self, raw_lines: dict, prior: Analysis, config: dict) -> dict:
         """Le verdict d'une analyse précédente, pour une répétition du même événement."""

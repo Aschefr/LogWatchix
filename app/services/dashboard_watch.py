@@ -26,6 +26,7 @@ _SEVERITY_RANK = {"critical": 0, "warning": 1, "info": 2}
 
 _ollama_cache = {"at": 0.0, "base": None, "models": None}
 chat_ollama_cache = {"at": 0.0, "base": None, "models": None}  # serveur propre au Log chat, s'il y en a un
+_instance_caches: dict = {}  # adresse -> cache, pour la liste des instances IA
 
 
 def _utc(value: Optional[str]) -> Optional[str]:
@@ -167,6 +168,25 @@ def _ollama_models(base: str, cache: Optional[dict] = None) -> Optional[list]:
         models = None
     cache.update(at=time.monotonic(), base=base, models=models)
     return models
+
+
+def reset_model_caches():
+    """Après un changement de réglage ou un téléchargement : les listes de modèles sont relues."""
+    for cache in [_ollama_cache, chat_ollama_cache, *_instance_caches.values()]:
+        cache["at"] = 0.0
+
+
+async def instances_with_models(instances: list) -> list:
+    """[{name, url, models}] : les modèles de chaque instance, lus en parallèle ; models vaut None si elle ne répond pas."""
+    import asyncio
+
+    def one(url):
+        cache = _instance_caches.setdefault(url.lower(), {"at": 0.0, "base": None, "models": None})
+        models = _ollama_models(_ollama_base(url), cache)
+        # Les modèles d'embedding ne savent pas répondre : ni chat ni secours
+        return sorted(m for m in models if "embed" not in m.lower()) if models is not None else None
+    found = await asyncio.gather(*(asyncio.to_thread(one, i["url"]) for i in instances))
+    return [{"name": i["name"], "url": i["url"], "models": m} for i, m in zip(instances, found)]
 
 
 def ollama_status(config: dict, orchestrator, load: Optional[dict] = None, cache: Optional[dict] = None) -> dict:

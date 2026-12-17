@@ -687,6 +687,7 @@ function renderAnalysisCard(a, opts = {}) {
             <div class="analysis-line">${highlightKeywords(a.triggered_line || '', a.matched_keywords || [])}</div>
             ${cefFactsHtml(a.triggered_line)}
             ${cveSlotHtml(a)}
+            ${a.answered_by ? `<p class="form-hint analysis-reused">${escapeHtml(_t('common.analysis_answered_by', 'Analysée par le secours {who} : le modèle principal ne répondait pas.').replace('{who}', a.answered_by))}</p>` : ''}
             ${a.reused_from ? `<p class="form-hint analysis-reused">${_t('common.analysis_reused', 'Même événement : analyse reprise, sans nouvel appel à l’IA.')}</p>` : ''}
             <div class="analysis-response markdown-body">${a.ollama_response ? renderMarkdown(a.ollama_response) : ''}</div>
             ${secondLookChecksHtml(a.second_look)}

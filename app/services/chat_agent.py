@@ -145,7 +145,7 @@ async def run_agent_turn(ollama, semaphore, messages: List[dict], config: dict,
         stream = ollama.generate_stream(
             None, url=config.get("ollama_url"), model=config.get("ollama_model"),
             options=options, think=False if final else config.get("ollama_think_tools", True),
-            messages=messages, tools=tools_now,
+            messages=messages, tools=tools_now, fallback=False,
         )
         # aclosing : referme le flux HTTP dès la sortie de boucle
         async with semaphore, contextlib.aclosing(stream):

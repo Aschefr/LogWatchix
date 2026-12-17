@@ -24,9 +24,20 @@
         <!-- ── Ollama ── -->
         <section class="rp-panel hidden" id="tab-ollama">
             <div class="rp-card">
-                <h2 data-i18n="config.ollama_connection">Connexion</h2>
-                {% call field('ollama-url', 'config.ollama_url', 'URL Ollama') %}
-                    <input type="text" id="ollama-url" class="mono" spellcheck="false" data-i18n-placeholder="config.ollama_url_placeholder" placeholder="http://host.docker.internal:11434">
+                <h2 data-i18n="config.ai_instances_title">Instances IA</h2>
+                <div class="cfg-row">
+                    <div class="cfg-row-label">
+                        <span class="cfg-label" id="ai-instances-label" data-i18n="config.ai_instances_label">Serveurs Ollama</span>
+                        <p class="form-hint" data-i18n="config.ai_instances_hint">Les serveurs que LogWatchix peut utiliser, chacun avec un nom. Les analyses en prennent un ; le Log chat peut prendre n'importe quel modèle de la liste.</p>
+                    </div>
+                    <div class="cfg-row-control form-group">
+                        <div class="ai-instances" id="ai-instances" role="list" aria-labelledby="ai-instances-label"></div>
+                        <div><button type="button" id="ai-instance-add" class="btn btn-secondary btn-sm" data-i18n="config.ai_instance_add">Ajouter une instance</button></div>
+                    </div>
+                </div>
+                <h3 class="cfg-study-subtitle" data-i18n="config.ollama_analyses_model">Modèle des analyses</h3>
+                {% call field('ollama-instance', 'config.ollama_instance', 'Instance') %}
+                    <select id="ollama-instance" data-no-save></select>
                 {% endcall %}
                 <div class="cfg-row">
                     <div class="cfg-row-label">
@@ -38,6 +49,16 @@
                 {% call field('ollama-model-custom', 'config.ollama_model_manual', 'Modèle (manuel)', row_id='ollama-model-custom-group', row_class='hidden') %}
                     <input type="text" id="ollama-model-custom" class="mono" spellcheck="false" data-i18n-placeholder="config.ollama_model_manual_placeholder" placeholder="ex: llama3:latest">
                 {% endcall %}
+                <div class="cfg-row">
+                    <div class="cfg-row-label">
+                        <span class="cfg-label" id="ollama-fallbacks-label" data-i18n="config.ollama_fallbacks">Secours</span>
+                        <p class="form-hint" data-i18n="config.ollama_fallbacks_hint">Facultatif. Essayés dans l'ordre quand le modèle des analyses est injoignable ou répond une erreur, jamais pour une simple lenteur. L'alerte dit alors quel secours a répondu. Le Log chat n'en a pas.</p>
+                    </div>
+                    <div class="cfg-row-control form-group">
+                        <div class="ai-fallbacks" id="ollama-fallbacks" role="list" aria-labelledby="ollama-fallbacks-label"></div>
+                        <div><button type="button" id="ollama-fallback-add" class="btn btn-secondary btn-sm" data-i18n="config.ollama_fallback_add">Ajouter un secours</button></div>
+                    </div>
+                </div>
                 <div class="cfg-actions">
                     <button type="button" id="test-ollama-btn" class="btn btn-secondary btn-sm" data-i18n="config.test_ollama">Tester Ollama</button>
                     <span class="form-hint cfg-result" id="ollama-test-message"></span>
@@ -115,11 +136,8 @@
 
             <div class="rp-card" id="chat-settings">
                 <h2 data-i18n="config.chat_title">Log chat</h2>
-                {% call field('chat-ollama-url', 'config.chat_ollama_url', 'Serveur Ollama du chat', 'config.chat_ollama_url_hint', "Facultatif. Vide : celui des analyses. Un autre serveur permet un modèle plus gros pour le chat sans ralentir les analyses.") %}
-                    <input type="text" id="chat-ollama-url" class="mono" spellcheck="false" data-i18n-placeholder="config.chat_ollama_url_placeholder" placeholder="Comme les analyses">
-                {% endcall %}
-                {% call field('chat-ollama-model', 'config.chat_ollama_model', 'Modèle du chat', 'config.chat_ollama_model_hint', "La liste vient du serveur du chat. Se change aussi depuis la page Log chat.") %}
-                    <select id="chat-ollama-model"></select>
+                {% call field('chat-ollama-model', 'config.chat_ollama_model', 'Modèle du chat', 'config.chat_ollama_model_hint', "Facultatif : un modèle de n'importe quelle instance, par exemple un plus gros pour tes questions. Sur une autre instance, le chat ne ralentit pas les analyses. Se change aussi depuis la page Log chat.") %}
+                    <select id="chat-ollama-model" data-no-save></select>
                 {% endcall %}
                 {% call field('chat-system-prompt', 'config.chat_prompt', 'Instructions pour le chat', 'config.chat_prompt_hint', "Facultatif. Ajoutées à chaque conversation : ton installation, le ton voulu. Le chat répond dans la langue du site.") %}
                     <textarea id="chat-system-prompt" rows="3" data-i18n-placeholder="config.chat_prompt_placeholder" placeholder="Ex : mes serveurs tournent sous Unraid, réponds en quelques lignes."></textarea>
@@ -645,7 +663,8 @@
 
 {% block scripts %}
 <script src="/static/js/model_study.js?v=8"></script>
-<script src="/static/js/config.js?v=28"></script>
+<script src="/static/js/ai_instances_config.js?v=4"></script>
+<script src="/static/js/config.js?v=29"></script>
 <script src="/static/js/passkey.js?v=1"></script>
 <script src="/static/js/auth_config.js?v=1"></script>
 <script src="/static/js/diagnostics_config.js?v=18"></script>

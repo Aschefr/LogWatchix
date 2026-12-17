@@ -120,6 +120,8 @@ async def lifespan(app: FastAPI):
     init_db()
     from app.services import auth as auth_service
     auth_service.load()  # avant la première requête : la garde doit connaître l'état dès le départ
+    from app.services.app_config import load_config_dict
+    load_config_dict()  # charge le principal des analyses et ses secours dans le registre d'OllamaService
     os.makedirs("/logs", exist_ok=True)
     os.makedirs("./data", exist_ok=True)
 

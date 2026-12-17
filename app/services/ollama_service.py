@@ -5,6 +5,7 @@ from typing import Optional, AsyncGenerator, List, Union
 import httpx
 
 from app import logger
+from app.services import ai_instances
 
 # (url, modèle) -> set de capacités (/api/show)
 _capabilities_cache: dict = {}
@@ -36,14 +37,16 @@ class OllamaService:
         model: str = "gemma4:e4b",
         options: Optional[dict] = None,
         think: bool = True,
+        fallback: bool = True,
     ) -> str:
         """
         Version asynchrone d'analyse blindée contre les timeouts et les balises coupées.
+        fallback : le principal des analyses peut passer à ses secours (False pour le Log chat).
         """
         combined_text = ""
         last_log_time = time.time()
         
-        async for chunk in self.generate_stream(prompt, url, model, options, think):
+        async for chunk in self.generate_stream(prompt, url, model, options, think, fallback=fallback):
             if "error" in chunk:
                 return f"[Erreur Ollama] {chunk['error']}"
             
@@ -80,26 +83,32 @@ class OllamaService:
         think: bool = True,
         format: Optional[Union[str, dict]] = None,
         tools: Optional[List[dict]] = None,
+        fallback: bool = True,
     ) -> dict:
         """
         Appel /api/chat avec de vrais rôles (system/user/assistant/tool).
-        Retourne {"content", "thinking", "tool_calls", "error"} ; content est nettoyé des balises <think>.
+        Retourne {"content", "thinking", "tool_calls", "error", "answered_by"} ; content est nettoyé des balises <think>.
+        answered_by : « modèle · instance » quand un secours a répondu à la place du principal, sinon None.
         """
-        content, thinking, tool_calls = "", "", []
+        content, thinking, tool_calls, answered_by = "", "", [], None
         # aclosing : referme le flux HTTP dès la sortie de boucle (sinon il reste ouvert jusqu'au ramasse-miettes)
         async with contextlib.aclosing(self.generate_stream(None, url, model, options, think, messages=messages,
-                                                            format=format, tools=tools)) as stream:
+                                                            format=format, tools=tools, fallback=fallback)) as stream:
             async for chunk in stream:
+                if "answered_by" in chunk:
+                    answered_by = chunk["answered_by"]
+                    continue
                 if "error" in chunk:
                     return {"content": strip_think(content), "thinking": thinking, "tool_calls": tool_calls,
-                            "error": str(chunk["error"])}
+                            "error": str(chunk["error"]), "answered_by": answered_by}
                 msg = chunk.get("message", {})
                 content += msg.get("content", "") or ""
                 thinking += msg.get("thinking", "") or ""
                 tool_calls.extend(msg.get("tool_calls") or [])
                 if chunk.get("done"):
                     break
-        return {"content": strip_think(content), "thinking": thinking, "tool_calls": tool_calls, "error": None}
+        return {"content": strip_think(content), "thinking": thinking, "tool_calls": tool_calls, "error": None,
+                "answered_by": answered_by}
 
     async def get_capabilities(self, url: str, model: str) -> set:
         """Capacités annoncées par le modèle via /api/show (ex: 'tools', 'thinking'). Mises en cache par (url, modèle)."""
@@ -118,6 +127,46 @@ class OllamaService:
         return caps
 
     async def generate_stream(
+        self,
+        prompt: Optional[str],
+        url: str = "http://ollama:11434",
+        model: str = "gemma4:e4b",
+        options: Optional[dict] = None,
+        think: bool = True,
+        messages: Optional[List[dict]] = None,
+        format: Optional[Union[str, dict]] = None,
+        tools: Optional[List[dict]] = None,
+        fallback: bool = True,
+    ) -> AsyncGenerator[dict, None]:
+        """
+        Comme _stream_one, avec le secours des analyses : si le principal est injoignable ou répond une erreur
+        avant le moindre texte, le secours suivant est essayé. Jamais pour une lenteur, ni une fois la réponse commencée.
+        Quand un secours répond, un premier morceau {"answered_by": "modèle · instance"} le signale.
+        """
+        targets = ai_instances.targets_for(url, model) if fallback else [(url, model)]
+        errors = []
+        for index, (t_url, t_model) in enumerate(targets):
+            last = index == len(targets) - 1
+            started = False
+            async with contextlib.aclosing(self._stream_one(prompt, t_url, t_model, options, think, messages=messages,
+                                                            format=format, tools=tools)) as stream:
+                async for chunk in stream:
+                    if not started and "error" in chunk:
+                        errors.append((f"{ai_instances.route_name(t_url)} ({t_model})", str(chunk["error"])))
+                        if not last:
+                            logger.warning("OllamaService", f"{errors[-1][0]} : {errors[-1][1]} — essai du secours suivant")
+                        break
+                    if not started and index > 0:
+                        who = f"{t_model} · {ai_instances.route_name(t_url)}"
+                        logger.warning("OllamaService", f"Principal indisponible : réponse confiée au secours {who}")
+                        yield {"answered_by": who}
+                    started = True
+                    yield chunk
+            if started:
+                return
+        yield {"error": errors[0][1] if len(errors) == 1 else " ; ".join(f"{who} : {err}" for who, err in errors)}
+
+    async def _stream_one(
         self,
         prompt: Optional[str],
         url: str = "http://ollama:11434",

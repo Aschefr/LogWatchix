@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from app.database import SessionLocal
 from app.models import Rule, Analysis, GlobalConfig, ChatConversation, ChatMessage, ChatCompression, ChatAction
 from app.services.app_config import chat_llm_config, config_to_dict, llm_options
+from app.services import ai_instances
 from app.services.chat_agent import run_agent_turn, replay_tool_messages, AgentLimits, AgentResult
 from app.services.llm_tools import apply_action, action_to_dict
 from app.services import cve_lookup, web_search
@@ -123,38 +124,42 @@ async def chat_status(db: Session = Depends(get_db)):
     }
 
 @router.get("/api/models")
-async def chat_models(url: Optional[str] = None, db: Session = Depends(get_db)):
-    """Modèles proposés pour le Log chat : ceux du serveur du chat (url : un autre serveur, pour le réglage avant de
-    l'enregistrer). models vaut None quand le serveur ne répond pas."""
+async def chat_models(db: Session = Depends(get_db)):
+    """Modèles proposés pour le Log chat : ceux de toutes les instances IA (models vaut None pour une instance
+    qui ne répond pas), avec le choix actuel du chat et celui des analyses."""
     config = _chat_config(db)
-    server = (url or "").strip() or config["ollama_url"]
-    base = dashboard_watch._ollama_base(server)
-    own = base.lower() != dashboard_watch._ollama_base(config["analysis_ollama_url"] or "").lower()
-    cache = dashboard_watch.chat_ollama_cache if own else None
-    models = await asyncio.to_thread(dashboard_watch._ollama_models, base, cache)
-    return {"server": server, "models": sorted(models) if models is not None else None,
+    instances = config["ai_instances"]
+    return {"instances": await dashboard_watch.instances_with_models(instances),
             "chat_ollama_url": config["chat_ollama_url"], "chat_ollama_model": config["chat_ollama_model"],
-            "analysis_ollama_url": config["analysis_ollama_url"], "analysis_ollama_model": config["analysis_ollama_model"]}
+            "analysis_ollama_url": config["analysis_ollama_url"], "analysis_ollama_model": config["analysis_ollama_model"],
+            "analysis_instance": ai_instances.name_of(config["analysis_ollama_url"], instances)}
 
 
 class ChatModelChoice(BaseModel):
+    url: str = ""
     model: str = ""
 
 
 @router.post("/api/model")
 async def set_chat_model(data: ChatModelChoice, db: Session = Depends(get_db)):
-    """Choix rapide depuis la page du chat : le modèle du chat sur son serveur ; vide = comme les analyses."""
+    """Choix rapide depuis la page du chat : un modèle d'une des instances IA ; modèle vide = comme les analyses."""
     cfg = db.query(GlobalConfig).first()
     if not cfg:
         raise HTTPException(status_code=404, detail="Configuration absente")
     model = (data.model or "").strip()[:200]
     if model and not re.fullmatch(r"[\w.:/@+-]+", model):
         raise HTTPException(status_code=400, detail="Nom de modèle invalide")
-    cfg.chat_ollama_model = model
+    url = ""
+    if model:
+        match = [i["url"] for i in ai_instances.instances_from(cfg) if ai_instances.same_server(data.url or cfg.ollama_url, i["url"])]
+        if not match:
+            raise HTTPException(status_code=400, detail="Instance IA inconnue")
+        url = match[0]
+    cfg.chat_ollama_url, cfg.chat_ollama_model = url, model
     db.commit()
-    dashboard_watch.chat_ollama_cache["at"] = 0.0
-    logger.info("ChatRouter", f"Modèle du Log chat : {model or 'comme les analyses'}")
-    return {"chat_ollama_model": model}
+    dashboard_watch.reset_model_caches()
+    logger.info("ChatRouter", f"Modèle du Log chat : {f'{model} · {ai_instances.name_of(url, ai_instances.instances_from(cfg))}' if model else 'comme les analyses'}")
+    return {"chat_ollama_url": url, "chat_ollama_model": model}
 
 
 @router.post("/api/create")
@@ -902,7 +907,8 @@ async def auto_title_conversation(conv_id: int, db: Session = Depends(get_db)):
                     model=ollama_model,
                     # Même contexte que le reste : un autre recharge le modèle, ici puis à la question suivante (environ 57 s)
                     options=llm_options(chat_cfg, temperature=0.3),
-                    think=False
+                    think=False,
+                    fallback=False,
                 )
     except Exception as e:
         logger.error("ChatRouter", f"Auto-title error: {e}")

@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- **Several AI instances, with backups for the analyses**: Configuration › Ollama now lists the Ollama servers LogWatchix can use, each with a name. The analyses use one instance and model, and can have backups, tried in order when that model is unreachable or answers with an error (server down, model missing, out of memory), never because it is slow. The alert then says which backup answered. The Log chat never switches by itself: it must know which model it talks to.
+
+### Changed
+- **The Log chat model is picked from every AI instance** in one list, in Configuration › Log chat and from the model tile of the Log chat page. It replaces the separate "chat Ollama server" field of 1.20.0: an existing setting is kept, and the servers already used by the analyses and the chat become the first instances. Embedding models, which cannot answer, are no longer offered.
+
 ## [1.20.0] - 2026-12-17
 
 ### Added

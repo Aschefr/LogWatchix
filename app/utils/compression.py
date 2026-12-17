@@ -210,7 +210,7 @@ async def _anchored_call(previous: str, lines: list, ollama_service, url: str, m
     response = await ollama_service.analyze_async(
         prompt, url=url, model=model,
         options={"temperature": 0.1, "num_ctx": num_ctx, "num_predict": words * 3},
-        think=False,
+        think=False, fallback=False,
     )
     result = (response or "").strip()
     add_ollama_log(prompt, result, detection_id="compression-anchored")

@@ -48,6 +48,7 @@ def _records_test(method: str):
 
 # Alias conservé pour les appelants existants (une seule définition, complète : voir app_config)
 from app.services.app_config import config_to_dict as _get_config_dict, clamp_ctx
+from app.services import ai_instances
 
 @router.post("/pull-model")
 async def pull_model(data: dict):
@@ -73,9 +74,8 @@ async def pull_model(data: dict):
             yield f"data: {json.dumps({'error': str(e)})}\n\n"
         finally:
             # La liste des modèles a changé : l'état en haut de page ne doit pas garder l'ancienne
-            from app.services.dashboard_watch import _ollama_cache, chat_ollama_cache
-            _ollama_cache["at"] = 0.0
-            chat_ollama_cache["at"] = 0.0
+            from app.services.dashboard_watch import reset_model_caches
+            reset_model_caches()
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")
 
@@ -105,6 +105,8 @@ class ConfigUpdate(BaseModel):
     chat_compression_mode: Optional[str] = None
     chat_ollama_url: Optional[str] = None
     chat_ollama_model: Optional[str] = None
+    ai_instances: Optional[list] = None      # [{name, url}]
+    ollama_fallbacks: Optional[list] = None  # [{url, model}] dans l'ordre
     instance_name: Optional[str] = None  # nom de l'instance (multi-déploiement)
     discord_webhook_url: Optional[str] = None
     auto_delete_analyses: Optional[bool] = None
@@ -112,6 +114,40 @@ class ConfigUpdate(BaseModel):
     syslog_enabled: Optional[bool] = None
     syslog_forward_addr: Optional[str] = None
     log_rotation_limit_mb: Optional[int] = None
+
+
+def _save_instances(config: GlobalConfig, data: ConfigUpdate):
+    """Liste des instances et secours. Une instance retirée emporte le chat qui l'utilisait (il revient au réglage
+    des analyses) et ses secours ; celle des analyses ne peut pas disparaître : elle est remise dans la liste."""
+    raw = data.ollama_fallbacks if data.ollama_fallbacks is not None else json.loads(config.ollama_fallbacks_json or "[]")
+    if data.ai_instances is not None:
+        items = ai_instances.clean_instances(data.ai_instances)
+        if items:
+            config.ai_instances_json = json.dumps(items, ensure_ascii=False)
+            if config.chat_ollama_url and not any(ai_instances.same_server(config.chat_ollama_url, i["url"]) for i in items):
+                config.chat_ollama_url, config.chat_ollama_model = "", ""
+            # Avant de compléter la liste : un secours sur une instance retirée ne doit pas la faire revenir
+            raw = ai_instances.clean_fallbacks(raw, items, config.ollama_url or "", config.ollama_model or "")
+            config.ollama_fallbacks_json = json.dumps(raw, ensure_ascii=False)
+    instances = ai_instances.instances_from(config)
+    config.ai_instances_json = json.dumps(instances, ensure_ascii=False)
+    config.ollama_fallbacks_json = json.dumps(
+        ai_instances.clean_fallbacks(raw, instances, config.ollama_url or "", config.ollama_model or ""), ensure_ascii=False)
+
+
+@router.get("/ai-instances")
+async def list_ai_instances():
+    """Les instances IA et leurs modèles (None : injoignable), avec les choix des analyses, des secours et du chat."""
+    from app.services.dashboard_watch import instances_with_models
+    db = SessionLocal()
+    try:
+        cfg = _get_config_dict(db.query(GlobalConfig).first())
+    finally:
+        db.close()
+    return {"instances": await instances_with_models(cfg["ai_instances"]),
+            "ollama_url": cfg["ollama_url"], "ollama_model": cfg["ollama_model"],
+            "ollama_fallbacks": cfg["ollama_fallbacks"],
+            "chat_ollama_url": cfg["chat_ollama_url"], "chat_ollama_model": cfg["chat_ollama_model"]}
 
 
 @router.get("/status")
@@ -156,6 +192,8 @@ def get_config():
             "chat_compression_mode": config.chat_compression_mode or '',
             "chat_ollama_url": config.chat_ollama_url or '',
             "chat_ollama_model": config.chat_ollama_model or '',
+            "ai_instances": ai_instances.instances_from(config),
+            "ollama_fallbacks": ai_instances.fallbacks_from(config),
             "instance_name": config.instance_name or '',
             "discord_webhook_url": config.discord_webhook_url or '',
             "auto_delete_analyses": config.auto_delete_analyses,
@@ -229,9 +267,11 @@ async def update_config(config_data: ConfigUpdate):
             config.chat_ollama_url = config_data.chat_ollama_url.strip()[:300]
         if config_data.chat_ollama_model is not None:
             config.chat_ollama_model = config_data.chat_ollama_model.strip()[:200]
-        if config_data.chat_ollama_url is not None or config_data.chat_ollama_model is not None:
-            from app.services.dashboard_watch import chat_ollama_cache
-            chat_ollama_cache["at"] = 0.0
+        _save_instances(config, config_data)
+        if any(v is not None for v in (config_data.chat_ollama_url, config_data.chat_ollama_model, config_data.ollama_url,
+                                       config_data.ai_instances, config_data.ollama_fallbacks)):
+            from app.services.dashboard_watch import reset_model_caches
+            reset_model_caches()
         if config_data.chat_compression_mode in ("", "summary", "compact", "truncate"):
             # « compacter » n'existe plus : remplacé par le résumé ancré (2026-11-08)
             config.chat_compression_mode = "summary" if config_data.chat_compression_mode == "compact" else config_data.chat_compression_mode
@@ -347,7 +387,8 @@ async def test_ollama(request: Request):
                             options={
                                 "temperature": cfg.get("ollama_temp", 0.1),
                                 "num_ctx": cfg.get("ollama_ctx", 4096)
-                            }
+                            },
+                            fallback=False,  # le test porte sur le principal, pas sur ses secours
                         )
                         resp = await cancel_on_disconnect(
                             request,

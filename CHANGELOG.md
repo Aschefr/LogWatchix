@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.20.0] - 2026-12-17
 
 ### Added
 - **A meta-analysis started from the Log chat now answers in the conversation**: when it ends, its result appears there by itself (state, summary, key points and recommendations), with a link to the full report. If there was nothing to analyse or the analysis failed, the conversation says so. The AI of the chat can also read meta-analysis results now, so you can keep asking about them.

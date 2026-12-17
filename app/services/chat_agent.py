@@ -10,7 +10,9 @@ from dataclasses import dataclass, field
 from typing import Callable, List, Optional
 
 from app import logger
-from app.services.llm_tools import ACTIONS, PROPOSAL_HINT, ToolTagFilter, available_tools, execute_tool, tool_label, truncate_output
+from app.services import cross_check
+from app.services.llm_tools import (ACTIONS, CROSS_TOOL, PROPOSAL_HINT, ToolTagFilter, available_tools, execute_tool, tool_label,
+                                    truncate_output)
 from app.services.prompts import label
 
 TOOL_BUDGET_RATIO = 0.4   # part max du contexte occupée par les sorties d'outils
@@ -181,7 +183,10 @@ async def run_agent_turn(ollama, semaphore, messages: List[dict], config: dict,
                 calls += 1
                 lbl = tool_label(name, args, lang)
                 emit_event({"type": "tool_call", "id": call_id, "name": name, "label": lbl})
-                output = await execute_tool(name, args, conversation_id)
+                if name == CROSS_TOOL:   # appelle le modèle à part : il lui faut la configuration et le verrou du chat
+                    output = await cross_check.run(ollama, semaphore, config, args, conversation_id, lang)
+                else:
+                    output = await execute_tool(name, args, conversation_id)
                 if used + len(output) > budget:
                     output = truncate_output(output, max(200, budget - used)) + "\n" + label(lang, "tool_budget")
                 used += len(output)

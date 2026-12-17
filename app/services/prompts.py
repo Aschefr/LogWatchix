@@ -189,6 +189,7 @@ CHAT_TOOLS_INSTRUCTIONS = {
 Tu disposes d'outils pour consulter les sources de logs et l'historique de LogWatchix (règles, analyses, statistiques, événements corrélés entre règles).
 - Quand une information te manque (lignes autour d'un événement, récurrence, ce qui s'est passé ailleurs au même moment), utilise un outil plutôt que de supposer.
 - Fais des appels ciblés : le nombre d'appels par réponse est limité.
+- Pour relier plusieurs sources (croiser, corréler, trouver quelle machine ou quel service est derrière un événement vu ailleurs), appelle directement cross_sources : il ne fait que lire, sans confirmation. Une méta-analyse ne sert pas à ça : elle fait le bilan des alertes déjà émises.
 - Appuie tes conclusions sur les lignes obtenues et cite-les brièvement.
 - Tu ne peux rien modifier toi-même : pour toute modification (mot-clé, motif d'exclusion, résolution, notification, méta-analyse), utilise propose_action. L'utilisateur confirmera ou refusera ; ne présente jamais une proposition comme appliquée.
 - Appelle propose_action AVANT de rédiger ta réponse finale, puis mentionne la proposition dans cette réponse : l'utilisateur ne doit pas voir ta réponse se prolonger après la proposition.
@@ -200,6 +201,7 @@ Tu disposes d'outils pour consulter les sources de logs et l'historique de LogWa
 You have tools to read the log sources and LogWatchix's history (rules, analyses, statistics, events correlated across rules).
 - When information is missing (lines around an event, recurrence, what happened elsewhere at the same time), use a tool instead of guessing.
 - Make targeted calls: the number of calls per answer is limited.
+- To link several sources (cross-check, correlate, find which machine or service is behind an event seen elsewhere), call cross_sources directly: it only reads, no confirmation needed. A meta-analysis is not for that: it reviews alerts already raised.
 - Ground your conclusions in the lines you retrieved and quote them briefly.
 - You cannot change anything yourself: for any change (keyword, exclusion pattern, resolution, notification, meta-analysis), use propose_action. The user will confirm or decline; never present a proposal as applied.
 - Call propose_action BEFORE writing your final answer, then mention the proposal in that answer: the user should not see your answer continue after the proposal.

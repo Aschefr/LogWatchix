@@ -27,6 +27,7 @@ from app.utils import keyword_match
 from app.utils.log_utils import clean_log_line, line_signature
 
 MAX_OUTPUT_CHARS = 4000
+CROSS_TOOL = "cross_sources"   # exécuté par la boucle du chat (cross_check.py) : il appelle le modèle
 MAX_LINES = 100
 SEARCH_MAX_BYTES = 20 * 1024 * 1024
 CORRELATION_MAX_BYTES = 5 * 1024 * 1024
@@ -630,7 +631,9 @@ async def apply_action(action_id: int) -> dict:
                     _running_configs.add(cid)
                     outcome = None
                     try:
-                        outcome = await meta_service.execute_meta_analysis(cid, custom_context=None)
+                        # Comme le bouton de la page : de la dernière exécution à maintenant. Sans sélection, le
+                        # service la prenait pour une exécution planifiée (vu le 2026-12-17 : période close à 07:00)
+                        outcome = await meta_service.execute_meta_analysis(cid, selection={})
                     finally:
                         # Le résultat revient dans la conversation qui l'a demandé, avant que la page ne la voie finie
                         if conv_id:
@@ -885,6 +888,18 @@ TOOLS = [
         {"rule_id": _INT, "query": {"type": "string"}, "max_results": _INT}, ["rule_id", "query"]),
     _fn("find_correlated_events", "Ce qui s'est passé sur TOUTES les règles autour d'un instant : alertes LogWatchix et lignes de logs horodatées. Instant donné par analysis_id ou time ('AAAA-MM-JJ HH:MM', UTC). Fenêtre ±window_minutes (30 max).",
         {"analysis_id": _INT, "time": {"type": "string"}, "window_minutes": _INT, "rule_ids": {"type": "array", "items": _INT}}),
+    _fn(CROSS_TOOL, "Croise plusieurs sources sur une période : rassemble les lignes de logs horodatées et les alertes des "
+        "règles choisies en une seule chronologie, les fait analyser à part et renvoie la conclusion. À utiliser sans "
+        "demander dès qu'il faut relier des sources (croiser, corréler, ce qui s'est passé ailleurs au même moment, "
+        "quelle machine ou quel service est à l'origine d'un événement vu sur une autre source). Ne modifie rien. "
+        "Instant : analysis_id ou time ('AAAA-MM-JJ HH:MM', UTC), avec hours de part et d'autre (1 par défaut, 12 max) ; "
+        "ou une période start/end (24 h max). Sans instant : l'alerte de la conversation. rule_ids : 2 à 8 règles "
+        "(sans : toutes les règles actives). contains : facultatif, mots dont un au moins doit figurer dans la ligne "
+        "(adresse distante, nom de service…) ; une machine écrit rarement sa propre adresse dans ses logs, et à deux "
+        "minutes de l'instant tout est gardé. question : ce qu'il faut chercher.",
+        {"rule_ids": {"type": "array", "items": _INT}, "analysis_id": _INT, "time": {"type": "string"}, "hours": _INT,
+         "start": {"type": "string"}, "end": {"type": "string"}, "contains": {"type": "array", "items": {"type": "string"}},
+         "question": {"type": "string"}}, ["question"]),
     _fn("list_analyses", "Liste les analyses (alertes) récentes avec leur résumé, filtrables par règle et sévérité (30 max).",
         {"rule_id": _INT, "severity": {"type": "string", "enum": ["info", "warning", "critical"]}, "since_hours": _INT, "limit": _INT}),
     _fn("get_analysis", "Détail complet d'une analyse : événements, contexte, analyse, statut de résolution.",
@@ -897,7 +912,8 @@ TOOLS = [
         "marquants, recommandations. result_id pour un résultat précis, config_id pour le dernier résultat de cette "
         "méta-analyse ; sans paramètre, la liste des méta-analyses et de leur dernier résultat. Lit seulement des "
         "résultats déjà faits et ne lance rien : si l'utilisateur demande de lancer ou relancer une méta-analyse, "
-        "utilise propose_action avec trigger_meta_analysis.",
+        "utilise propose_action avec trigger_meta_analysis. Une méta-analyse ne lit que les alertes déjà émises par "
+        "ses règles, jamais les lignes de logs : pour relier des sources, c'est cross_sources.",
         {"config_id": _INT, "result_id": _INT}),
     _fn("get_attack_summary", "Tentatives bloquées par le pare-feu sur une source CEF (UniFi…), regroupées par port et sens : flux, nombre de sources, signature. Montre ce qui est exposé et visé, au-delà d'une alerte isolée.",
         {"rule_id": _INT, "days": _INT}, ["rule_id"]),
@@ -906,7 +922,8 @@ TOOLS = [
         "analysis_id de l'alerte : seulement si l'utilisateur demande de clore l'incident), "
         "exclude_from_mttr (analysis_id : exclut UNE analyse précise du calcul du MTTR, ne change ni la règle ni les futures alertes), "
         "resend_notification (analysis_id), trigger_meta_analysis (config_id si connu, sinon rule_id : la méta-analyse "
-        "qui couvre cette règle). add_keyword ajoute des alertes (chaque ligne qui contient le mot en déclenche une), il "
+        "qui couvre cette règle ; bilan planifié des alertes déjà émises, seulement si l'utilisateur le demande, jamais "
+        "pour croiser des sources : cross_sources le fait tout de suite, sans confirmation). add_keyword ajoute des alertes (chaque ligne qui contient le mot en déclenche une), il "
         "ne filtre rien : seulement si l'utilisateur le demande ou si une ligne importante n'a pas été alertée. "
         "Pour ne plus être alerté sur un bruit récurrent, "
         "c'est add_excluded_pattern (ou remove_keyword) qu'il faut proposer. Explique la raison dans reason.",
@@ -975,6 +992,12 @@ _EXECUTORS = {
 }
 
 
+def _rule_list(args: dict) -> str:
+    ids = args.get("rule_ids")
+    ids = ids if isinstance(ids, list) else [ids] if ids else []
+    return ", ".join(f"#{i}" for i in ids[:6])
+
+
 def tool_label(name: str, args: dict, lang: str = "fr") -> str:
     """Libellé lisible d'un appel d'outil pour l'interface."""
     r = f" #{args['rule_id']}" if args.get("rule_id") else ""
@@ -984,6 +1007,7 @@ def tool_label(name: str, args: dict, lang: str = "fr") -> str:
         "get_log_context": f"Contexte{r}" + (f" de l'analyse #{args['analysis_id']}" if args.get("analysis_id") else ""),
         "search_logs": f"Recherche « {args.get('query', '')} »{r}",
         "find_correlated_events": "Événements corrélés" + (f" autour de {args['time']}" if args.get("time") else ""),
+        CROSS_TOOL: "Croisement des sources" + (f" {rs}" if (rs := _rule_list(args)) else ""),
         "list_analyses": f"Analyses récentes{r}",
         "get_analysis": f"Analyse #{args.get('analysis_id') or args.get('detection_id', '')}",
         "get_rule_stats": f"Statistiques{r}",
@@ -1006,6 +1030,7 @@ def tool_label(name: str, args: dict, lang: str = "fr") -> str:
         "get_log_context": f"Context{r}" + (f" of analysis #{args['analysis_id']}" if args.get("analysis_id") else ""),
         "search_logs": f"Search \"{args.get('query', '')}\"{r}",
         "find_correlated_events": "Correlated events" + (f" around {args['time']}" if args.get("time") else ""),
+        CROSS_TOOL: "Cross-check of sources" + (f" {rs}" if (rs := _rule_list(args)) else ""),
         "list_analyses": f"Recent analyses{r}",
         "get_analysis": f"Analysis #{args.get('analysis_id') or args.get('detection_id', '')}",
         "get_rule_stats": f"Statistics{r}",

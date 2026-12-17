@@ -50,7 +50,7 @@ def read_lines(filepath: str, position: int, flush_partial: bool = False, skippi
     Les positions sont des octets : une ligne n'est jamais coupée, même au milieu d'un caractère. Une ligne plus longue
     que le morceau lu ne bloque pas la lecture : son début est gardé, son reste ignoré."""
     if is_protected(filepath):
-        return [], position, False, skipping  # clé SSH ou base de LogWatchix : jamais surveillée
+        return [], position, False, skipping  # clé secrète ou base de LogWatchix : jamais surveillée
     with open(filepath, "rb") as f:
         f.seek(position)
         chunk = f.read(READ_CHUNK_BYTES)

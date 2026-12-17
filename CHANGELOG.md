@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- **Old Nextcloud errors alerted again every night, take two**: the 1.17.3 fix expected Nextcloud to replace `nextcloud.log` with an identical copy. In fact, a nightly Nextcloud task rewrites it shorter, keeping only part of its old lines, so LogWatchix still read it again from the start and sent those old errors to the AI. LogWatchix now remembers the lines it has already read from a file: when the file is rewritten or emptied, it reads it again but skips those lines. A file that really starts over, after a log rotation, is still read in full.
+
 ## [1.19.1] - 2026-12-17
 
 ### Security

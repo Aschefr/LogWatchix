@@ -28,6 +28,55 @@ def _clean_line(raw: bytes, filepath: str) -> str:
 
 
 TAIL_CHECK_BYTES = 4096
+# Lignes déjà lues retenues par fichier : un fichier réécrit en plus court (vu en prod : nextcloud.log, que Nextcloud
+# compacte chaque nuit en gardant une partie de ses vieilles lignes) ne doit pas les faire réanalyser.
+SEEN_MAX_LINES = 50_000
+SEEN_MAX_BYTES = 4 * 1024 * 1024  # au démarrage, on relit au plus cette fin du fichier pour les retrouver
+
+
+def _quiet_text(raw: bytes) -> str:
+    """Le texte de la ligne tel que read_lines le rend, sans avertir des lignes géantes (relecture silencieuse)."""
+    line = raw.decode("utf-8", errors="ignore").strip()
+    return truncate_line(line, MAX_LINE_LENGTH) if len(line) > MAX_LINE_LENGTH else line
+
+
+class SeenLines:
+    """Empreintes des dernières lignes lues d'un fichier ; au-delà de SEEN_MAX_LINES, les plus anciennes sont oubliées."""
+
+    def __init__(self):
+        self._keys: Dict[int, None] = {}
+
+    def add(self, lines: List[str]):
+        for line in lines:
+            key = hash(line)
+            self._keys.pop(key, None)
+            self._keys[key] = None
+        while len(self._keys) > SEEN_MAX_LINES:
+            del self._keys[next(iter(self._keys))]
+
+    def __contains__(self, line: str) -> bool:
+        return hash(line) in self._keys
+
+    def __len__(self) -> int:
+        return len(self._keys)
+
+
+def seen_before(filepath: str, position: int) -> SeenLines:
+    """Les lignes déjà lues (avant position), pour les reconnaître après un redémarrage si le fichier est réécrit."""
+    seen = SeenLines()
+    if position <= 0 or is_protected(filepath):
+        return seen
+    try:
+        with open(filepath, "rb") as f:
+            start = max(0, position - SEEN_MAX_BYTES)
+            f.seek(start)
+            data = f.read(position - start)
+    except OSError:
+        return seen
+    if start:
+        data = data[data.find(b"\n") + 1:]  # la première ligne est peut-être coupée
+    seen.add([text for text in (_quiet_text(raw) for raw in data.split(b"\n")[-SEEN_MAX_LINES - 1:]) if text])
+    return seen
 
 
 def tail_before(filepath: str, position: int) -> Optional[bytes]:
@@ -86,6 +135,7 @@ class LogWatcher:
         self._file_inodes: Dict[int, int] = {}  # rule_id -> last known inode
         self._tails: Dict[int, Tuple[int, bytes]] = {}  # rule_id -> (position, derniers octets lus)
         self._paths: Dict[int, str] = {}  # rule_id -> fichier surveillé
+        self._seen: Dict[int, SeenLines] = {}  # rule_id -> lignes déjà lues du fichier
 
     async def start(self):
         """Démarre la surveillance de tous les fichiers de log."""
@@ -179,9 +229,17 @@ class LogWatcher:
         # Stocker l'inode initial (si le fichier existe déjà)
         self._file_inodes.pop(rule_id, None)
         self._tails.pop(rule_id, None)
+        self._seen[rule_id] = SeenLines()
         if os.path.exists(filepath):
             self._file_inodes[rule_id] = self._get_file_inode(filepath)
             self._remember_tail(rule_id, filepath, position)
+            self._seen[rule_id] = await asyncio.to_thread(seen_before, filepath, position)
+
+        # Après une réécriture : lignes de l'ancien fichier à ne pas renvoyer, jusqu'à avoir rattrapé la fin du nouveau
+        # (au moins sa taille au moment de la réécriture, s'il est encore en cours d'écriture)
+        known_lines: Optional[SeenLines] = None
+        known_until = 0
+        known_skipped = 0
 
         partial_since = None
         skipping = False
@@ -203,12 +261,16 @@ class LogWatcher:
                         # repartir de zéro réalertait toutes les vieilles erreurs
                         logger.info("LogWatcher", f"Fichier {filepath} remplacé par une copie (inode {known_inode} → {current_inode}), même contenu : lecture reprise à la même position.")
                     else:
-                        logger.info("LogWatcher", f"Fichier {filepath} recréé (inode {known_inode} → {current_inode}), remise à zéro de la position.")
+                        logger.info("LogWatcher", f"Fichier {filepath} recréé (inode {known_inode} → {current_inode}), relu depuis le début sans les lignes déjà lues.")
                         position, partial_since, skipping = 0, None, False
+                        known_lines, known_until, known_skipped = self._seen[rule_id], file_size, 0
+                        self._seen[rule_id] = SeenLines()
                 # Fallback : vérifier si le fichier a été tronqué
                 elif file_size < position:
-                    logger.info("LogWatcher", f"Fichier {filepath} tronqué, remise à zéro de la position.")
+                    logger.info("LogWatcher", f"Fichier {filepath} tronqué, relu depuis le début sans les lignes déjà lues.")
                     position, partial_since, skipping = 0, None, False
+                    known_lines, known_until, known_skipped = self._seen[rule_id], file_size, 0
+                    self._seen[rule_id] = SeenLines()
 
                 # Mettre à jour l'inode connu
                 self._file_inodes[rule_id] = current_inode
@@ -216,6 +278,16 @@ class LogWatcher:
                 waited = partial_since is not None and time.monotonic() - partial_since >= PARTIAL_LINE_WAIT_SECONDS
                 new_lines, new_position, partial, skipping = read_lines(filepath, position, waited, skipping)
                 partial_since = (partial_since if partial_since is not None and not new_lines and not waited else time.monotonic()) if partial else None
+                self._seen[rule_id].add(new_lines)
+                if known_lines is not None:
+                    kept = [line for line in new_lines if line not in known_lines]
+                    known_skipped += len(new_lines) - len(kept)
+                    new_lines = kept
+                    # Fin du rattrapage : tout le fichier lu, au moins jusqu'à sa taille au moment de la réécriture
+                    if new_position == position and position >= known_until:
+                        if known_skipped:
+                            logger.info("LogWatcher", f"{filepath} : {known_skipped} ligne(s) déjà lue(s) avant la réécriture, ignorée(s).")
+                        known_lines = None
 
                 if new_position != position:
                     if new_lines:

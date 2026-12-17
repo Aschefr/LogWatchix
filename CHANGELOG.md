@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.22.0] - 2026-12-17
 
 ### Added
 - **The Log chat can cross-check several sources by itself**: when you ask it to link sources ("what happened elsewhere at that time", "which machine made this request"), it picks the rules and the period, gathers their timestamped lines and alerts into one timeline, has them analysed separately, and brings back the conclusion. It only reads, so it runs without asking you. Nothing is saved: no meta-analysis is created, scheduled or notified. It looks at all active rules or up to 8 chosen ones, over 24 hours at most; repeated lines are grouped, and when there are too many, the lines closest to the event are kept. A word filter can narrow the lines, but everything within two minutes of the event is kept, since a machine rarely writes its own address in its logs.

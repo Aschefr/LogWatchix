@@ -470,6 +470,9 @@ async function loadConfig() {
         document.getElementById('instance-name').value = config.instance_name || '';
         document.getElementById('chat-system-prompt').value = config.chat_system_prompt || '';
         document.getElementById('chat-compression-mode').value = config.chat_compression_mode || '';
+        document.getElementById('chat-ollama-url').value = config.chat_ollama_url || '';
+        window.__desiredChatModel = config.chat_ollama_model || '';
+        setupChatModelSelect();
         document.getElementById('ollama-ctx').value = config.ollama_ctx || 32768;
         syncCtxChips();
         document.getElementById('ollama-think').checked = config.ollama_think === true;
@@ -518,6 +521,33 @@ async function loadConfig() {
     } catch (error) {
         console.error('Erreur chargement config:', error);
     }
+}
+
+// Modèle du Log chat : vide = celui des analyses. Tant que la liste n'est pas chargée, le choix enregistré n'est pas renvoyé.
+async function setupChatModelSelect() {
+    const select = document.getElementById('chat-ollama-model');
+    if (!select) return;
+    if (!select.dataset.listenerAdded) {
+        select.addEventListener('change', () => { window.__desiredChatModel = select.value; });
+        select.dataset.listenerAdded = 'true';
+    }
+    const url = document.getElementById('chat-ollama-url').value.trim();
+    let res = null;
+    try { res = await apiFetch('/chat/api/models' + (url ? `?url=${encodeURIComponent(url)}` : '')); } catch (e) { res = null; }
+    const models = (res && res.models) || [];
+    const desired = window.__desiredChatModel || '';
+    const analysis = (res && res.analysis_ollama_model) || window.__desiredOllamaModel || '';
+    const opts = [`<option value="">${escapeHtml(cfgT('config.chat_model_same', 'Comme les analyses ({model})', { model: analysis }))}</option>`]
+        .concat(models.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`));
+    if (desired && !models.includes(desired)) {
+        opts.push(`<option value="${escapeHtml(desired)}">${escapeHtml(cfgT('config.chat_model_absent', '{model} (absent de ce serveur)', { model: desired }))}</option>`);
+    }
+    if (!res || res.models === null) {
+        opts.push(`<option value="" disabled>${escapeHtml(cfgT('config.chat_models_error', 'Liste indisponible : vérifie le serveur du chat'))}</option>`);
+    }
+    select.innerHTML = opts.join('');
+    select.value = desired;
+    select.dataset.loaded = 'true';
 }
 
 async function setupOllamaModelSelect() {
@@ -656,7 +686,8 @@ async function runSaves() {
         inputs.forEach(input => fieldSaveState(input, 'saved', text));
         if (live) live.textContent = text;
         inputs.forEach(input => {
-            if (input.id === 'ollama-url') setupOllamaModelSelect();
+            if (input.id === 'ollama-url') { setupOllamaModelSelect(); setupChatModelSelect(); }
+            if (input.id === 'chat-ollama-url') setupChatModelSelect();
             if (input.id === 'apprise-url') setupAppriseTags();
             if (input.id === 'smtp-password' && input.value) {
                 input.value = '';
@@ -802,6 +833,7 @@ async function saveConfig() {
         discord_webhook_url: document.getElementById('discord-webhook-url') ? document.getElementById('discord-webhook-url').value : '',
         chat_system_prompt: document.getElementById('chat-system-prompt').value,
         chat_compression_mode: document.getElementById('chat-compression-mode').value,
+        chat_ollama_url: document.getElementById('chat-ollama-url').value.trim(),
         monitor_log_lines: parseInt(document.getElementById('monitor-log-lines').value) || 60,
         ollama_ctx: Math.min(131072, Math.max(8192, parseInt(document.getElementById('ollama-ctx').value) || 32768)),
         ollama_think: document.getElementById('ollama-think').checked,
@@ -822,6 +854,9 @@ async function saveConfig() {
     } else if (retSelect) {
         data.auto_delete_retention_days = parseInt(retSelect.value) || 30;
     }
+
+    const chatModel = document.getElementById('chat-ollama-model');
+    if (chatModel && chatModel.dataset.loaded) data.chat_ollama_model = chatModel.value;
 
     const pwd = document.getElementById('smtp-password').value;
     if (pwd) data.smtp_password = pwd;

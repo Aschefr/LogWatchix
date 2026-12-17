@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 - **A meta-analysis started from the Log chat now answers in the conversation**: when it ends, its result appears there by itself (state, summary, key points and recommendations), with a link to the full report. If there was nothing to analyse or the analysis failed, the conversation says so. The AI of the chat can also read meta-analysis results now, so you can keep asking about them.
+- **The Log chat can use its own model**, for example a bigger one for your questions while the analyses keep a small, fast one. Set it in Configuration › Log chat, or switch it from the model tile on the Log chat page. The chat can also use another Ollama server: it then has its own queue and never waits for, or slows down, the analyses. Left empty, the chat uses the same server and model as the analyses, as before.
 
 ### Fixed
 - **A technical line could show in a Log chat answer**: the model sometimes wrote its action request as text ("Propose_action: trigger_meta_analysis (…)"). That form is now removed like the others; the action card is enough.

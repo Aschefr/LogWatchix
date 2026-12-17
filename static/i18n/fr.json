@@ -538,7 +538,13 @@
     "st_web_paused": "Web en pause ({n} min) : moteurs sans réponse",
     "st_web_full": "Web : limite de l’heure atteinte",
     "label_meta": "Méta-analyse",
-    "meta_open": "Voir le résultat complet"
+    "meta_open": "Voir le résultat complet",
+    "model_label": "Modèle du chat",
+    "model_settings": "Serveur et réglages : Configuration",
+    "model_same": "Comme les analyses ({model})",
+    "model_unreachable": "Le serveur du chat ne répond pas : liste indisponible.",
+    "model_only_chat": "Pour le chat seulement : les analyses gardent {model}.",
+    "model_server": "Serveur du chat : {url}."
   },
   "config": {
     "title": "Configuration",
@@ -774,7 +780,15 @@
     "chat_compression_hint": "Ce que fait le chat quand une conversation dépasse ce que le modèle peut lire d'un coup.",
     "chat_compression_ask": "Me demander",
     "chat_compression_summary": "Résumer par l'IA (garde les faits et les décisions)",
-    "chat_compression_truncate": "Oublier les plus anciens (immédiat)"
+    "chat_compression_truncate": "Oublier les plus anciens (immédiat)",
+    "chat_ollama_url": "Serveur Ollama du chat",
+    "chat_ollama_url_hint": "Facultatif. Vide : celui des analyses. Un autre serveur permet un modèle plus gros pour le chat sans ralentir les analyses.",
+    "chat_ollama_url_placeholder": "Comme les analyses",
+    "chat_ollama_model": "Modèle du chat",
+    "chat_ollama_model_hint": "La liste vient du serveur du chat. Se change aussi depuis la page Log chat.",
+    "chat_model_same": "Comme les analyses ({model})",
+    "chat_model_absent": "{model} (absent de ce serveur)",
+    "chat_models_error": "Liste indisponible : vérifie le serveur du chat"
   },
   "common": {
     "retry": "Ré-essayer",

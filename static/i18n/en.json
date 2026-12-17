@@ -538,7 +538,13 @@
     "st_web_paused": "Web paused ({n} min): engines not answering",
     "st_web_full": "Web: hourly limit reached",
     "label_meta": "Meta-analysis",
-    "meta_open": "See the full result"
+    "meta_open": "See the full result",
+    "model_label": "Chat model",
+    "model_settings": "Server and settings: Configuration",
+    "model_same": "Same as analyses ({model})",
+    "model_unreachable": "The chat server does not answer: list unavailable.",
+    "model_only_chat": "For the chat only: the analyses keep {model}.",
+    "model_server": "Chat server: {url}."
   },
   "config": {
     "title": "Configuration",
@@ -774,7 +780,15 @@
     "chat_compression_hint": "What the chat does when a conversation exceeds what the model can read at once.",
     "chat_compression_ask": "Ask me",
     "chat_compression_summary": "Summarize with the AI (keeps facts and decisions)",
-    "chat_compression_truncate": "Forget the oldest (immediate)"
+    "chat_compression_truncate": "Forget the oldest (immediate)",
+    "chat_ollama_url": "Chat Ollama server",
+    "chat_ollama_url_hint": "Optional. Empty: the analyses' server. Another server lets the chat use a bigger model without slowing the analyses down.",
+    "chat_ollama_url_placeholder": "Same as analyses",
+    "chat_ollama_model": "Chat model",
+    "chat_ollama_model_hint": "The list comes from the chat's server. Can also be changed from the Log chat page.",
+    "chat_model_same": "Same as analyses ({model})",
+    "chat_model_absent": "{model} (not on this server)",
+    "chat_models_error": "List unavailable: check the chat server"
   },
   "common": {
     "retry": "Retry",

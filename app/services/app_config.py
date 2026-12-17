@@ -56,7 +56,27 @@ def config_to_dict(config: Optional[GlobalConfig]) -> dict:
         "second_look_enabled": bool(config and config.second_look_enabled),
         "second_look_include_info": bool(config and config.second_look_include_info),
         "second_look_may_lower": bool(config and config.second_look_may_lower),
+        "chat_ollama_url": ((config.chat_ollama_url or "") if config else "").strip(),
+        "chat_ollama_model": ((config.chat_ollama_model or "") if config else "").strip(),
     }
+
+
+def _same_server(a: str, b: str) -> bool:
+    return (a or "").strip().rstrip("/").lower() == (b or "").strip().rstrip("/").lower()
+
+
+def chat_llm_config(config: dict) -> dict:
+    """La configuration vue par le Log chat : son serveur et son modèle s'ils sont choisis, sinon ceux des analyses.
+    chat_own_server : il parle à un autre serveur Ollama, sans attendre la file des analyses."""
+    out = dict(config)
+    url, model = config.get("chat_ollama_url") or "", config.get("chat_ollama_model") or ""
+    out["analysis_ollama_url"], out["analysis_ollama_model"] = config.get("ollama_url"), config.get("ollama_model")
+    if url:
+        out["ollama_url"] = url
+    if model:
+        out["ollama_model"] = model
+    out["chat_own_server"] = bool(url) and not _same_server(url, config.get("ollama_url"))
+    return out
 
 
 def load_config_dict() -> dict:

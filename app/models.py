@@ -325,6 +325,8 @@ class GlobalConfig(Base):
     site_lang = Column(String, default='fr')  # langue du site (header) — utilisée pour les notifications
     instance_name = Column(String, default='')  # nom de l'instance pour différencier les notifications multi-déploiement
     chat_system_prompt = Column(Text, default="")
+    chat_ollama_url = Column(String, default="")  # Serveur Ollama du Log chat ; vide : celui des analyses
+    chat_ollama_model = Column(String, default="")  # Modèle du Log chat ; vide : celui des analyses
     chat_lang = Column(String, default="")  # Plus utilisée : le chat suit la langue du site
     cve_lookup_enabled = Column(Boolean, default=False)  # fiches CVE depuis NVD : une sortie vers Internet, au choix
     # Second regard pendant l'analyse automatique : contrôles en lecture seule sur les connexions de la règle

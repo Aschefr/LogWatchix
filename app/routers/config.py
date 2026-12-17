@@ -73,8 +73,9 @@ async def pull_model(data: dict):
             yield f"data: {json.dumps({'error': str(e)})}\n\n"
         finally:
             # La liste des modèles a changé : l'état en haut de page ne doit pas garder l'ancienne
-            from app.services.dashboard_watch import _ollama_cache
+            from app.services.dashboard_watch import _ollama_cache, chat_ollama_cache
             _ollama_cache["at"] = 0.0
+            chat_ollama_cache["at"] = 0.0
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")
 
@@ -102,6 +103,8 @@ class ConfigUpdate(BaseModel):
     site_lang: Optional[str] = None  # langue du site (header) pour notifications
     chat_system_prompt: Optional[str] = None
     chat_compression_mode: Optional[str] = None
+    chat_ollama_url: Optional[str] = None
+    chat_ollama_model: Optional[str] = None
     instance_name: Optional[str] = None  # nom de l'instance (multi-déploiement)
     discord_webhook_url: Optional[str] = None
     auto_delete_analyses: Optional[bool] = None
@@ -151,6 +154,8 @@ def get_config():
             "site_lang": config.site_lang or 'fr',
             "chat_system_prompt": config.chat_system_prompt or '',
             "chat_compression_mode": config.chat_compression_mode or '',
+            "chat_ollama_url": config.chat_ollama_url or '',
+            "chat_ollama_model": config.chat_ollama_model or '',
             "instance_name": config.instance_name or '',
             "discord_webhook_url": config.discord_webhook_url or '',
             "auto_delete_analyses": config.auto_delete_analyses,
@@ -219,6 +224,14 @@ async def update_config(config_data: ConfigUpdate):
             config.site_lang = config_data.site_lang
         if config_data.chat_system_prompt is not None:
             config.chat_system_prompt = config_data.chat_system_prompt.strip()
+        # Serveur et modèle du Log chat : vides, ce sont ceux des analyses
+        if config_data.chat_ollama_url is not None:
+            config.chat_ollama_url = config_data.chat_ollama_url.strip()[:300]
+        if config_data.chat_ollama_model is not None:
+            config.chat_ollama_model = config_data.chat_ollama_model.strip()[:200]
+        if config_data.chat_ollama_url is not None or config_data.chat_ollama_model is not None:
+            from app.services.dashboard_watch import chat_ollama_cache
+            chat_ollama_cache["at"] = 0.0
         if config_data.chat_compression_mode in ("", "summary", "compact", "truncate"):
             # « compacter » n'existe plus : remplacé par le résumé ancré (2026-11-08)
             config.chat_compression_mode = "summary" if config_data.chat_compression_mode == "compact" else config_data.chat_compression_mode

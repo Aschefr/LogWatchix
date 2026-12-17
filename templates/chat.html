@@ -12,10 +12,10 @@
     </header>
 
     <div class="cfg-status chat-status" role="group" aria-label="État de l'IA" data-i18n-aria-label="chat.status_label">
-        <a class="cfg-status-item" id="chat-st-model" href="/config#ollama">
+        <button type="button" class="cfg-status-item" id="chat-st-model" aria-expanded="false" aria-controls="chat-model-panel">
             <span class="rp-dot rp-dot--idle"></span>
             <span class="cfg-status-text"><strong>Ollama</strong><span class="cfg-status-detail" data-i18n="config.status_checking">Vérification…</span></span>
-        </a>
+        </button>
         <a class="cfg-status-item" id="chat-st-access" href="/config#diagnostic">
             <span class="rp-dot rp-dot--idle"></span>
             <span class="cfg-status-text"><strong data-i18n="chat.st_access">Ce qu'elle peut lire</strong><span class="cfg-status-detail" data-i18n="config.status_checking">Vérification…</span></span>
@@ -28,6 +28,13 @@
             <span class="rp-dot rp-dot--idle"></span>
             <span class="cfg-status-text"><strong data-i18n="chat.st_context">Contexte</strong><span class="cfg-status-detail" data-i18n="chat.st_context_none">Aucune conversation ouverte</span></span>
         </button>
+    </div>
+
+    <div class="chat-model-panel hidden" id="chat-model-panel">
+        <label for="chat-model-select" data-i18n="chat.model_label">Modèle du chat</label>
+        <select id="chat-model-select"></select>
+        <p class="form-hint" id="chat-model-hint"></p>
+        <a class="form-hint" href="/config#ollama" data-i18n="chat.model_settings">Serveur et réglages : Configuration</a>
     </div>
 
     <div class="chat-body">
@@ -93,5 +100,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="/static/js/chat.js?v=11"></script>
+<script src="/static/js/chat.js?v=12"></script>
 {% endblock %}

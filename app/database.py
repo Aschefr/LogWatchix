@@ -196,6 +196,9 @@ def init_db():
         "UPDATE chat_conversations SET title = substr(title, 3) WHERE title LIKE '🔎 %'",
         # Mots-clés « signal ponctuel »
         "ALTER TABLE rules ADD COLUMN signal_keywords_json TEXT DEFAULT '[]'",
+        # Serveur et modèle propres au Log chat (vide : comme les analyses)
+        "ALTER TABLE global_config ADD COLUMN chat_ollama_url VARCHAR DEFAULT ''",
+        "ALTER TABLE global_config ADD COLUMN chat_ollama_model VARCHAR DEFAULT ''",
     ]
 
     with engine.connect() as conn:

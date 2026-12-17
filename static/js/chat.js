@@ -168,6 +168,45 @@ function renderContext(streamText = '') {
         : T('chat.context_ask', 'Quand il sera plein, ce choix te sera proposé. Un réglage automatique existe dans Configuration.');
 }
 
+// ── Modèle du chat : un autre que celui des analyses, pour ce chat seulement ──
+async function loadChatModels() {
+    const select = byId('chat-model-select');
+    const hint = byId('chat-model-hint');
+    let res;
+    try { res = await apiFetch('/chat/api/models'); } catch (e) { hint.textContent = e.message; return; }
+    const models = res.models || [];
+    const current = res.chat_ollama_model || '';
+    const same = T('chat.model_same', 'Comme les analyses ({model})').replace('{model}', res.analysis_ollama_model || '');
+    const opts = [`<option value="">${escapeHtml(same)}</option>`]
+        .concat(models.map(m => `<option value="${escapeAttr(m)}">${escapeHtml(m)}</option>`));
+    if (current && !models.includes(current)) opts.push(`<option value="${escapeAttr(current)}">${escapeHtml(current)}</option>`);
+    select.innerHTML = opts.join('');
+    select.value = current;
+    const parts = [res.models === null
+        ? T('chat.model_unreachable', 'Le serveur du chat ne répond pas : liste indisponible.')
+        : T('chat.model_only_chat', 'Pour le chat seulement : les analyses gardent {model}.').replace('{model}', res.analysis_ollama_model || '')];
+    if (res.chat_ollama_url) parts.push(T('chat.model_server', 'Serveur du chat : {url}.').replace('{url}', res.server));
+    hint.textContent = parts.join(' ');
+}
+
+function toggleModelPanel(open) {
+    const panel = byId('chat-model-panel');
+    const show = open === undefined ? panel.classList.contains('hidden') : open;
+    panel.classList.toggle('hidden', !show);
+    byId('chat-st-model').classList.toggle('active', show);
+    byId('chat-st-model').setAttribute('aria-expanded', show);
+    if (show) loadChatModels();
+}
+
+async function chooseChatModel(model) {
+    const hint = byId('chat-model-hint');
+    try {
+        await apiFetch('/chat/api/model', { method: 'POST', body: { model } });
+        await refreshStatus();
+        await loadChatModels();
+    } catch (e) { hint.textContent = e.message; }
+}
+
 function toggleContext(open) {
     const panel = byId('chat-context');
     const show = open === undefined ? panel.classList.contains('hidden') : open;
@@ -964,6 +1003,8 @@ function bindEvents() {
     byId('chat-back').addEventListener('click', () => setView('list'));
     byId('chat-st-actions').addEventListener('click', showPendingAction);
     byId('chat-st-context').addEventListener('click', () => toggleContext());
+    byId('chat-st-model').addEventListener('click', () => toggleModelPanel());
+    byId('chat-model-select').addEventListener('change', e => chooseChatModel(e.target.value));
     byId('chat-ctx-btn').addEventListener('click', () => toggleContext());
     byId('chat-full-open').addEventListener('click', () => toggleContext(true));
     byId('chat-jump').addEventListener('click', () => followEnd(true));

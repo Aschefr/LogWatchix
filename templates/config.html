@@ -115,6 +115,12 @@
 
             <div class="rp-card" id="chat-settings">
                 <h2 data-i18n="config.chat_title">Log chat</h2>
+                {% call field('chat-ollama-url', 'config.chat_ollama_url', 'Serveur Ollama du chat', 'config.chat_ollama_url_hint', "Facultatif. Vide : celui des analyses. Un autre serveur permet un modèle plus gros pour le chat sans ralentir les analyses.") %}
+                    <input type="text" id="chat-ollama-url" class="mono" spellcheck="false" data-i18n-placeholder="config.chat_ollama_url_placeholder" placeholder="Comme les analyses">
+                {% endcall %}
+                {% call field('chat-ollama-model', 'config.chat_ollama_model', 'Modèle du chat', 'config.chat_ollama_model_hint', "La liste vient du serveur du chat. Se change aussi depuis la page Log chat.") %}
+                    <select id="chat-ollama-model"></select>
+                {% endcall %}
                 {% call field('chat-system-prompt', 'config.chat_prompt', 'Instructions pour le chat', 'config.chat_prompt_hint', "Facultatif. Ajoutées à chaque conversation : ton installation, le ton voulu. Le chat répond dans la langue du site.") %}
                     <textarea id="chat-system-prompt" rows="3" data-i18n-placeholder="config.chat_prompt_placeholder" placeholder="Ex : mes serveurs tournent sous Unraid, réponds en quelques lignes."></textarea>
                 {% endcall %}
@@ -639,7 +645,7 @@
 
 {% block scripts %}
 <script src="/static/js/model_study.js?v=8"></script>
-<script src="/static/js/config.js?v=27"></script>
+<script src="/static/js/config.js?v=28"></script>
 <script src="/static/js/passkey.js?v=1"></script>
 <script src="/static/js/auth_config.js?v=1"></script>
 <script src="/static/js/diagnostics_config.js?v=18"></script>

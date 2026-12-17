@@ -7,10 +7,12 @@ from datetime import datetime
 from typing import Optional
 import asyncio
 import json
+import re
+from pydantic import BaseModel
 
 from app.database import SessionLocal
 from app.models import Rule, Analysis, GlobalConfig, ChatConversation, ChatMessage, ChatCompression, ChatAction
-from app.services.app_config import config_to_dict, llm_options
+from app.services.app_config import chat_llm_config, config_to_dict, llm_options
 from app.services.chat_agent import run_agent_turn, replay_tool_messages, AgentLimits, AgentResult
 from app.services.llm_tools import apply_action, action_to_dict
 from app.services import cve_lookup, web_search
@@ -76,11 +78,36 @@ async def list_conversations(db: Session = Depends(get_db)):
     return sorted((row(c) for c in convs), key=lambda r: r["last_at"], reverse=True)
 
 
+_CHAT_LOCKS: dict = {}
+
+
+def _chat_config(db: Session) -> dict:
+    """Configuration du Log chat : son serveur et son modèle s'ils sont choisis, sinon ceux des analyses."""
+    return chat_llm_config(config_to_dict(db.query(GlobalConfig).first()))
+
+
+def _chat_lock(config: dict):
+    """File d'attente du modèle : celle des analyses sur le même serveur, la sienne sur un autre serveur Ollama."""
+    if config.get("chat_own_server") or not _orchestrator:
+        key = dashboard_watch._ollama_base(config["ollama_url"]).lower()
+        return _CHAT_LOCKS.setdefault(key, asyncio.Semaphore(1))
+    return _orchestrator._ollama_semaphore
+
+
+def _lock_load(lock) -> dict:
+    return {"running": 1 if lock.locked() else 0, "waiting": len(lock._waiters or [])}
+
+
 @router.get("/api/status")
 async def chat_status(db: Session = Depends(get_db)):
     """Ce que l'IA du chat peut faire à cet instant. `tools` vaut None quand Ollama ne permet pas de le savoir."""
-    config = config_to_dict(db.query(GlobalConfig).first())
-    ollama = await asyncio.to_thread(dashboard_watch.ollama_status, config, _orchestrator)
+    config = _chat_config(db)
+    if config["chat_own_server"]:
+        ollama = await asyncio.to_thread(dashboard_watch.ollama_status, config, None, _lock_load(_chat_lock(config)),
+                                         dashboard_watch.chat_ollama_cache)
+    else:
+        ollama = await asyncio.to_thread(dashboard_watch.ollama_status, config, _orchestrator)
+    ollama["own_model"] = bool(config["chat_ollama_model"] or config["chat_own_server"])
     tools = None
     if ollama["state"] == "ok" and _orchestrator:
         tools = "tools" in await _orchestrator.ollama.get_capabilities(config["ollama_url"], config["ollama_model"])
@@ -94,6 +121,41 @@ async def chat_status(db: Session = Depends(get_db)):
         "pending_actions": [{"id": a.id, "conversation_id": a.conversation_id} for a in actions],
         "compression_mode": _compression_mode(db),
     }
+
+@router.get("/api/models")
+async def chat_models(url: Optional[str] = None, db: Session = Depends(get_db)):
+    """Modèles proposés pour le Log chat : ceux du serveur du chat (url : un autre serveur, pour le réglage avant de
+    l'enregistrer). models vaut None quand le serveur ne répond pas."""
+    config = _chat_config(db)
+    server = (url or "").strip() or config["ollama_url"]
+    base = dashboard_watch._ollama_base(server)
+    own = base.lower() != dashboard_watch._ollama_base(config["analysis_ollama_url"] or "").lower()
+    cache = dashboard_watch.chat_ollama_cache if own else None
+    models = await asyncio.to_thread(dashboard_watch._ollama_models, base, cache)
+    return {"server": server, "models": sorted(models) if models is not None else None,
+            "chat_ollama_url": config["chat_ollama_url"], "chat_ollama_model": config["chat_ollama_model"],
+            "analysis_ollama_url": config["analysis_ollama_url"], "analysis_ollama_model": config["analysis_ollama_model"]}
+
+
+class ChatModelChoice(BaseModel):
+    model: str = ""
+
+
+@router.post("/api/model")
+async def set_chat_model(data: ChatModelChoice, db: Session = Depends(get_db)):
+    """Choix rapide depuis la page du chat : le modèle du chat sur son serveur ; vide = comme les analyses."""
+    cfg = db.query(GlobalConfig).first()
+    if not cfg:
+        raise HTTPException(status_code=404, detail="Configuration absente")
+    model = (data.model or "").strip()[:200]
+    if model and not re.fullmatch(r"[\w.:/@+-]+", model):
+        raise HTTPException(status_code=400, detail="Nom de modèle invalide")
+    cfg.chat_ollama_model = model
+    db.commit()
+    dashboard_watch.chat_ollama_cache["at"] = 0.0
+    logger.info("ChatRouter", f"Modèle du Log chat : {model or 'comme les analyses'}")
+    return {"chat_ollama_model": model}
+
 
 @router.post("/api/create")
 async def create_conversation(data: dict, db: Session = Depends(get_db)):
@@ -410,8 +472,8 @@ async def start_compression(conv_id: int, req: CompressRequest, db: Session = De
     if req.mode != "summary":
         raise HTTPException(status_code=400, detail="Mode invalide")
     cfg = db.query(GlobalConfig).first()
-    url = (cfg.ollama_url if cfg else None) or "http://ollama:11434"
-    model = (cfg.ollama_model if cfg else None) or "gemma4:e4b"
+    chat_cfg = _chat_config(db)
+    url, model = chat_cfg["ollama_url"], chat_cfg["ollama_model"]
     ctx_size = (cfg.ollama_ctx if cfg else None) or 32768
     to_summarize, _kept = split_kept(messages_to_process, ctx_size)
     if not to_summarize:
@@ -553,7 +615,7 @@ async def send_message(data: dict, db: Session = Depends(get_db)):
 
 async def _start_generation(conv_id: int, db: Session, limits: AgentLimits = AgentLimits()) -> str:
     """Construit le contexte et lance la génération (avec outils si le modèle les supporte) en arrière-plan."""
-    config = config_to_dict(db.query(GlobalConfig).first())
+    config = _chat_config(db)
     use_tools = False
     if _orchestrator:
         caps = await _orchestrator.ollama.get_capabilities(config["ollama_url"], config["ollama_model"])
@@ -587,7 +649,7 @@ async def _run_chat_generation(
             return
 
         await run_agent_turn(
-            _orchestrator.ollama, _orchestrator._ollama_semaphore, messages, config,
+            _orchestrator.ollama, _chat_lock(config), messages, config,
             emit_text=lambda t: task_manager.append_chat_token(entry, t),
             emit_event=lambda e: task_manager.append_chat_token(entry, e),
             use_tools=use_tools, conversation_id=conv_id, limits=limits,
@@ -827,20 +889,19 @@ async def auto_title_conversation(conv_id: int, db: Session = Depends(get_db)):
         "Titre :"
     )
 
-    cfg = db.query(GlobalConfig).first()
-    ollama_url   = (cfg.ollama_url   or "http://ollama:11434") if cfg else "http://ollama:11434"
-    ollama_model = (cfg.ollama_model or "gemma4:e4b")         if cfg else "gemma4:e4b"
+    chat_cfg = _chat_config(db)
+    ollama_url, ollama_model = chat_cfg["ollama_url"], chat_cfg["ollama_model"]
 
     generated_title = ""
     try:
         if _orchestrator:
-            async with _orchestrator._ollama_semaphore:
+            async with _chat_lock(chat_cfg):
                 generated_title = await _orchestrator.ollama.analyze_async(
                     prompt=title_prompt,
                     url=ollama_url,
                     model=ollama_model,
                     # Même contexte que le reste : un autre recharge le modèle, ici puis à la question suivante (environ 57 s)
-                    options=llm_options(config_to_dict(cfg), temperature=0.3),
+                    options=llm_options(chat_cfg, temperature=0.3),
                     think=False
                 )
     except Exception as e:

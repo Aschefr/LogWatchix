@@ -25,6 +25,7 @@ OLLAMA_TIMEOUT_SECONDS = 3
 _SEVERITY_RANK = {"critical": 0, "warning": 1, "info": 2}
 
 _ollama_cache = {"at": 0.0, "base": None, "models": None}
+chat_ollama_cache = {"at": 0.0, "base": None, "models": None}  # serveur propre au Log chat, s'il y en a un
 
 
 def _utc(value: Optional[str]) -> Optional[str]:
@@ -153,26 +154,27 @@ def _ollama_base(url: str) -> str:
     return base
 
 
-def _ollama_models(base: str) -> Optional[list]:
+def _ollama_models(base: str, cache: Optional[dict] = None) -> Optional[list]:
     """Modèles installés, ou None si le serveur ne répond pas. Le résultat est gardé quelques secondes : la page
     interroge régulièrement et un serveur injoignable fait attendre jusqu'à la fin du délai."""
-    if _ollama_cache["base"] == base and time.monotonic() - _ollama_cache["at"] < OLLAMA_CACHE_SECONDS:
-        return _ollama_cache["models"]
+    cache = _ollama_cache if cache is None else cache
+    if cache["base"] == base and time.monotonic() - cache["at"] < OLLAMA_CACHE_SECONDS:
+        return cache["models"]
     try:
         with urllib.request.urlopen(f"{base}/api/tags", timeout=OLLAMA_TIMEOUT_SECONDS) as r:
             models = [m.get("name") for m in json.loads(r.read().decode("utf-8", errors="ignore")).get("models", [])]
     except (urllib.error.URLError, OSError, ValueError):
         models = None
-    _ollama_cache.update(at=time.monotonic(), base=base, models=models)
+    cache.update(at=time.monotonic(), base=base, models=models)
     return models
 
 
-def ollama_status(config: dict, orchestrator) -> dict:
+def ollama_status(config: dict, orchestrator, load: Optional[dict] = None, cache: Optional[dict] = None) -> dict:
     url, model = (config.get("ollama_url") or "").strip(), config.get("ollama_model") or ""
-    load = orchestrator.ollama_load() if orchestrator else {"running": 0, "waiting": 0}
+    load = load or (orchestrator.ollama_load() if orchestrator else {"running": 0, "waiting": 0})
     if not url:
         return {"state": "not_configured", "model": model, **load}
-    models = _ollama_models(_ollama_base(url))
+    models = _ollama_models(_ollama_base(url)) if cache is None else _ollama_models(_ollama_base(url), cache)
     if models is None:
         return {"state": "unreachable", "model": model, **load}
     return {"state": "ok" if model in models else "model_missing", "model": model, **load}

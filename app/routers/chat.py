@@ -156,7 +156,7 @@ async def get_history(conv_id: int, db: Session = Depends(get_db)):
                            "output": str(t.get("result", "")), "lines": len(str(t.get("result", "")).splitlines())}
                           for t in meta.get("tools") or []],
                 "actions": meta.get("actions") or [],
-                "kind": meta.get("kind")}
+                "kind": meta.get("kind"), "config_id": meta.get("config_id"), "result_id": meta.get("result_id")}
     actions = {a.id: action_to_dict(a, lang)
                for a in db.query(ChatAction).filter(ChatAction.conversation_id == conv_id).all()}
             

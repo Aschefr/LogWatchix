@@ -32,8 +32,9 @@ _REAL_ACTION_RE = re.compile(r"action\s*#\s*\d+", re.IGNORECASE)
 
 
 # Appel d'outil écrit dans le texte au lieu d'être émis (mesuré sur gemma4:e4b, 9 tours sur 50) :
-# « propose_action(action='mark_resolved', …) » ou « propose_action{action:<|"|>…<|"|>} », jusqu'à la fin du paragraphe.
-_RAW_CALL_RE = re.compile(r"(?:```[\w-]*[ \t]*\n?)?`?(?:call:)?\bpropose_action\s*[({][^\n]*(?:\n(?![ \t]*\n)[^\n]*)*", re.IGNORECASE)
+# « propose_action(action='mark_resolved', …) », « propose_action{action:<|"|>…<|"|>} » ou « Propose_action: trigger_meta_analysis
+# (config_id: 2, …) » (vu en prod le 2026-12-17), jusqu'à la fin du paragraphe.
+_RAW_CALL_RE = re.compile(r"(?:```[\w-]*[ \t]*\n?)?`?(?:call:)?\bpropose_action`?\s*[({:][^\n]*(?:\n(?![ \t]*\n)[^\n]*)*", re.IGNORECASE)
 _RAW_TOKEN_RE = re.compile(r"<\|\"\|>")
 
 

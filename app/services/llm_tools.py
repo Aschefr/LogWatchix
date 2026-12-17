@@ -17,7 +17,8 @@ from sqlalchemy import desc
 
 from app import logger
 from app.database import SessionLocal
-from app.models import Analysis, ChatAction, ChatConversation, GlobalConfig, MetaAnalysisConfig, ResolutionVerdict, Rule
+from app.models import (Analysis, ChatAction, ChatConversation, ChatMessage, GlobalConfig, MetaAnalysisConfig,
+                        MetaAnalysisResult, ResolutionVerdict, Rule)
 from app.services import attack_summary, cve_lookup, log_source, web_search
 from app.services import diagnostics as diag
 from app.services import event_notes
@@ -332,6 +333,117 @@ def get_resolution_history(db, rule_id, limit=10, **_):
                      for v in rows)
 
 
+# ── Méta-analyses ──────────────────────────────────────────────────────────────
+
+META_STATES = {
+    "fr": {"ok": "tout va bien", "degraded": "à surveiller", "critical": "critique", "failed": "analyse échouée"},
+    "en": {"ok": "all good", "degraded": "worth watching", "critical": "critical", "failed": "analysis failed"},
+}
+
+
+def _meta_parts(r: MetaAnalysisResult) -> dict:
+    from app.routers.meta_analysis import _status_of, _structured
+    return {**_structured(r), "status": _status_of(r)}
+
+
+def meta_result_text(db, r: MetaAnalysisResult) -> str:
+    """Résultat complet d'une méta-analyse, pour l'IA du chat."""
+    config = db.query(MetaAnalysisConfig).filter(MetaAnalysisConfig.id == r.config_id).first()
+    parts = _meta_parts(r)
+    out = [f"Méta-analyse #{r.config_id} « {config.name if config else '?'} » — résultat #{r.id} du "
+           f"{r.created_at.strftime('%Y-%m-%d %H:%M')} UTC — période {r.period_start.strftime('%Y-%m-%d %H:%M')} → "
+           f"{r.period_end.strftime('%Y-%m-%d %H:%M')} UTC — {r.analyses_count or 0} alerte(s) — état : "
+           f"{META_STATES['fr'].get(parts['status'], parts['status'] or 'non précisé')}"]
+    if r.tldr:
+        out.append(f"Résumé : {r.tldr}")
+    if parts["synthesis"]:
+        out.append(f"Synthèse : {parts['synthesis']}")
+    if parts["highlights"]:
+        out += ["Points marquants :"] + [f"- {x}" for x in parts["highlights"]]
+    if parts["recommendations"]:
+        out += ["Recommandations :"] + [f"- {x}" for x in parts["recommendations"]]
+    if len(out) == 1:  # ancien résultat sans sortie structurée : le texte brut
+        out.append((r.ollama_response or "")[:4000])
+    return "\n".join(out)
+
+
+def get_meta_analysis(db, config_id=None, result_id=None, **_):
+    """Un résultat précis, le dernier résultat d'une méta-analyse, ou la liste des méta-analyses et de leur dernier résultat."""
+    if result_id:
+        r = db.query(MetaAnalysisResult).filter(MetaAnalysisResult.id == _clip(result_id, 1, 10**9, 0)).first()
+        if not r:
+            raise ToolError(f"Résultat de méta-analyse #{result_id} introuvable.")
+        return meta_result_text(db, r)
+    configs = db.query(MetaAnalysisConfig).order_by(MetaAnalysisConfig.id).all()
+    if config_id:
+        config = next((c for c in configs if c.id == _clip(config_id, 1, 10**9, 0)), None)
+        if not config:
+            raise ToolError(f"Méta-analyse #{config_id} introuvable. Existantes : "
+                            + (", ".join(f"#{c.id} {c.name}" for c in configs) or "aucune") + ".")
+        configs = [config]
+    out = []
+    for c in configs:
+        r = (db.query(MetaAnalysisResult).filter(MetaAnalysisResult.config_id == c.id)
+             .order_by(desc(MetaAnalysisResult.created_at)).first())
+        if config_id:
+            return meta_result_text(db, r) if r else f"Méta-analyse #{c.id} « {c.name} » : aucun résultat pour l'instant."
+        state = META_STATES["fr"].get(_meta_parts(r)["status"], "?") if r else None
+        out.append(f"- #{c.id} {c.name}" + (f" — dernier résultat #{r.id} du {r.created_at.strftime('%Y-%m-%d %H:%M')} UTC, "
+                                            f"{state}, {r.analyses_count or 0} alerte(s) : {(r.tldr or '')[:200]}" if r else " — aucun résultat"))
+    return "\n".join(out) if out else "Aucune méta-analyse configurée."
+
+
+def meta_result_message(db, config_id: int, outcome: dict, since: datetime, lang: str = "fr") -> tuple:
+    """Message posté dans la conversation qui a lancé la méta-analyse, une fois finie : (texte, métadonnées)."""
+    en = lang == "en"
+    config = db.query(MetaAnalysisConfig).filter(MetaAnalysisConfig.id == config_id).first()
+    name = config.name if config else "?"
+    title = f"**Meta-analysis #{config_id} \"{name}\"**" if en else f"**Méta-analyse #{config_id} « {name} »**"
+    meta = {"kind": "meta_result", "config_id": config_id}
+    status = (outcome or {}).get("status")
+    if status == "skipped":
+        return (f"{title} : " + ("nothing to analyse over the period (no alert)." if en
+                                 else "rien à analyser sur la période (aucune alerte)."), meta)
+    r = (db.query(MetaAnalysisResult).filter(MetaAnalysisResult.config_id == config_id,
+                                             MetaAnalysisResult.created_at >= since - timedelta(seconds=5))
+         .order_by(desc(MetaAnalysisResult.created_at)).first())
+    if status != "ok" or not r:
+        reason = str((outcome or {}).get("message") or "")[:300]
+        return (f"{title} : " + ("failed" if en else "échec") + (f" ({reason})" if reason else "") + ".", meta)
+    meta["result_id"] = r.id
+    parts = _meta_parts(r)
+    states = META_STATES["en" if en else "fr"]
+    n = r.analyses_count or 0
+    head = (f"{title} " + ("finished" if en else "terminée") + f" — {n} " + (("alert" if n == 1 else "alerts") if en else "alerte(s)")
+            + (" analysed" if en else " analysée(s)") + f", {'state' if en else 'état'} : {states.get(parts['status'], parts['status'] or '?')}.")
+    out = [head]
+    if r.tldr:
+        out.append(r.tldr)
+    if parts["highlights"]:
+        out.append("\n".join(f"- {x}" for x in parts["highlights"][:5]))
+    if parts["recommendations"]:
+        out.append(("**Recommendations**" if en else "**Recommandations**") + "\n" + "\n".join(f"- {x}" for x in parts["recommendations"][:3]))
+    return "\n\n".join(out), meta
+
+
+def post_meta_result(conversation_id: int, config_id: int, outcome: dict, since: datetime):
+    """Ajoute le résultat à la conversation (si elle existe encore)."""
+    db = SessionLocal()
+    try:
+        conv = db.query(ChatConversation).filter(ChatConversation.id == conversation_id).first()
+        if not conv:
+            return
+        cfg = db.query(GlobalConfig).first()
+        content, meta = meta_result_message(db, config_id, outcome, since, cfg.site_lang if cfg and cfg.site_lang else "fr")
+        db.add(ChatMessage(conversation_id=conversation_id, role="assistant", content=content,
+                           metadata_json=json.dumps(meta, ensure_ascii=False)))
+        db.commit()
+    except Exception as e:
+        logger.error("LLMTools", f"Résultat de la méta-analyse #{config_id} non ajouté à la conversation #{conversation_id} : {e}")
+    finally:
+        db.close()
+
+
 # ── Actions proposées ──────────────────────────────────────────────────────────
 
 ACTIONS = {
@@ -378,7 +490,7 @@ def describe_effect(action: str, params: dict, lang: str = "fr") -> str:
         "mark_resolved": f"La règle #{r} est revenue à l'état normal (Monitor).",
         "exclude_from_mttr": f"L'analyse #{a} n'est plus comptée dans le MTTR du tableau de bord. Les règles et les futures alertes ne changent pas.",
         "resend_notification": f"La notification de l'analyse #{a} a été renvoyée.",
-        "trigger_meta_analysis": f"La méta-analyse #{c} est lancée ; le résultat apparaîtra dans Méta-analyse.",
+        "trigger_meta_analysis": f"La méta-analyse #{c} est lancée : son résultat s'affichera ici à la fin, et dans Méta-analyse.",
     }
     en = {
         "add_excluded_pattern": f"Lines containing \"{v}\" are now ignored by rule #{r} (Rules → exclusion patterns).",
@@ -387,7 +499,7 @@ def describe_effect(action: str, params: dict, lang: str = "fr") -> str:
         "mark_resolved": f"Rule #{r} is back to normal (Monitor).",
         "exclude_from_mttr": f"Analysis #{a} is no longer counted in the dashboard MTTR. Rules and future alerts are unchanged.",
         "resend_notification": f"The notification of analysis #{a} was resent.",
-        "trigger_meta_analysis": f"Meta-analysis #{c} started; the result will appear in Meta-analysis.",
+        "trigger_meta_analysis": f"Meta-analysis #{c} started: its result will show here when it ends, and in Meta-analysis.",
     }
     return (en if lang == "en" else fr).get(action, "ok")
 
@@ -424,6 +536,12 @@ def propose_action(db, action=None, reason=None, rule_id=None, analysis_id=None,
         if val in (None, ""):
             raise ToolError(f"Paramètre manquant pour {action} : {key}.")
         params[key] = str(val).strip()[:200] if key == "value" else _clip(val, 0, 10**9, 0)
+    # Vu le 2026-12-17 : « WAN down, link loss » proposé comme UN mot-clé, qui ne correspond à aucune ligne
+    # (et que le formulaire de la règle couperait en deux à la prochaine sauvegarde)
+    if action == "add_keyword" and "," in params["value"]:
+        parts = [p.strip() for p in params["value"].split(",") if p.strip()]
+        raise ToolError(f"Mot-clé non proposé : « {params['value']} » en contient plusieurs (la virgule sépare les mots-clés). "
+                        f"Propose une action par mot-clé ({' / '.join(f'« {p} »' for p in parts)}), seulement s'il est utile.")
     if "rule_id" in params:
         rule = _rule(db, params["rule_id"])
         if action == "remove_keyword" and params["value"] not in rule.get_keywords():
@@ -498,11 +616,17 @@ async def apply_action(action_id: int) -> dict:
                 if cid in _running_configs:
                     raise ToolError("Cette méta-analyse est déjà en cours.")
 
+                conv_id, started = act.conversation_id, datetime.utcnow()
+
                 async def runner():
                     _running_configs.add(cid)
+                    outcome = None
                     try:
-                        await meta_service.execute_meta_analysis(cid, custom_context=None)
+                        outcome = await meta_service.execute_meta_analysis(cid, custom_context=None)
                     finally:
+                        # Le résultat revient dans la conversation qui l'a demandé, avant que la page ne la voie finie
+                        if conv_id:
+                            post_meta_result(conv_id, cid, outcome, started)
                         _running_configs.discard(cid)
                 asyncio.create_task(runner())
             act.status = "applied"
@@ -748,6 +872,12 @@ TOOLS = [
         {"rule_id": _INT, "days": _INT}, ["rule_id"]),
     _fn("get_resolution_history", "Historique des verdicts de résolution (retour à la normale) d'une règle.",
         {"rule_id": _INT, "limit": _INT}, ["rule_id"]),
+    _fn("get_meta_analysis", "Résultat d'une méta-analyse (synthèse de plusieurs règles sur une période) : résumé, points "
+        "marquants, recommandations. result_id pour un résultat précis, config_id pour le dernier résultat de cette "
+        "méta-analyse ; sans paramètre, la liste des méta-analyses et de leur dernier résultat. Lit seulement des "
+        "résultats déjà faits et ne lance rien : si l'utilisateur demande de lancer ou relancer une méta-analyse, "
+        "utilise propose_action avec trigger_meta_analysis.",
+        {"config_id": _INT, "result_id": _INT}),
     _fn("get_attack_summary", "Tentatives bloquées par le pare-feu sur une source CEF (UniFi…), regroupées par port et sens : flux, nombre de sources, signature. Montre ce qui est exposé et visé, au-delà d'une alerte isolée.",
         {"rule_id": _INT, "days": _INT}, ["rule_id"]),
     _fn("propose_action", "Propose une modification à l'utilisateur, qui devra la confirmer (rien n'est appliqué sans son accord). "
@@ -818,6 +948,7 @@ _EXECUTORS = {
     "docker_list_containers": docker_list_containers, "docker_container_status": docker_container_status,
     "docker_container_logs": docker_container_logs, "docker_container_stats": docker_container_stats, "host_check": host_check,
     "lookup_cve": lookup_cve, "web_search": web_search_tool, "get_attack_summary": get_attack_summary,
+    "get_meta_analysis": get_meta_analysis,
 }
 
 
@@ -838,6 +969,8 @@ def tool_label(name: str, args: dict, lang: str = "fr") -> str:
         "lookup_cve": f"Fiche {args.get('cve', '')}",
         "web_search": f"Web : {args.get('query', '')}",
         "get_attack_summary": f"Tentatives bloquées{r}",
+        "get_meta_analysis": "Méta-analyse" + (f" #{args['config_id']}" if args.get("config_id") else "")
+                             + (f" (résultat #{args['result_id']})" if args.get("result_id") else "s" if not args.get("config_id") else ""),
         "docker_list_containers": "Conteneurs Docker" + (" en anomalie" if args.get("only_problems") else ""),
         "docker_container_status": f"État du conteneur {args.get('name', '')}",
         "docker_container_logs": f"Logs du conteneur {args.get('name', '')}",
@@ -858,6 +991,9 @@ def tool_label(name: str, args: dict, lang: str = "fr") -> str:
         "lookup_cve": f"Sheet {args.get('cve', '')}",
         "web_search": f"Web: {args.get('query', '')}",
         "get_attack_summary": f"Blocked attempts{r}",
+        "get_meta_analysis": "Meta-analys" + ("is" if args.get("config_id") or args.get("result_id") else "es")
+                             + (f" #{args['config_id']}" if args.get("config_id") else "")
+                             + (f" (result #{args['result_id']})" if args.get("result_id") else ""),
         "docker_list_containers": "Docker containers" + (" with problems" if args.get("only_problems") else ""),
         "docker_container_status": f"Container status {args.get('name', '')}",
         "docker_container_logs": f"Container logs {args.get('name', '')}",

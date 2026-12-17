@@ -402,6 +402,7 @@ async function loadHistory(id) {
         } catch (e) { /* vérification facultative */ }
 
         loadContext();
+        watchMetaRuns(id);
     } catch (e) {
         container.innerHTML = `<p class="form-hint rf-ko">${escapeHtml(T('chat.error_network', 'Erreur réseau'))} : ${escapeHtml(e.message)}</p>`;
     }
@@ -433,11 +434,11 @@ function msgButton(action, icon, label, extra = '') {
     return `<button type="button" class="msg-action-btn" data-msg-action="${action}" ${extra}>${icon}<span>${escapeHtml(label)}</span></button>`;
 }
 
-function actionsHtml(role, text, msgId) {
+function actionsHtml(role, text, msgId, canRetry = true) {
     const copy = msgButton('copy', ICONS.copy, T('common.copy', 'Copier'), `data-text="${escapeAttr(text)}"`);
     const main = role === 'user'
         ? msgButton('edit', ICONS.edit, T('common.edit', 'Modifier'), `data-text="${escapeAttr(text)}" title="${escapeAttr(T('chat.edit_resend', 'Modifier et renvoyer'))}"`)
-        : msgButton('retry', ICONS.retry, T('chat.regenerate', 'Régénérer'));
+        : canRetry ? msgButton('retry', ICONS.retry, T('chat.regenerate', 'Régénérer')) : '';
     const del = msgId ? msgButton('delete', ICONS.trash, T('common.delete', 'Supprimer'), `data-id="${msgId}"`) : '';
     return `<div class="message-actions">${copy}${main}${del}</div>`;
 }
@@ -445,7 +446,8 @@ function actionsHtml(role, text, msgId) {
 function messageHtml(role, content, msgId = null, timestamp = null, meta = null, excluded = false) {
     const isUser = role === 'user';
     const time = shortTime(timestamp);
-    const name = isUser ? T('chat.label_user', 'Toi') : T('chat.label_ollama', 'Ollama');
+    const isMeta = !isUser && meta && meta.kind === 'meta_result';
+    const name = isUser ? T('chat.label_user', 'Toi') : isMeta ? T('chat.label_meta', 'Méta-analyse') : T('chat.label_ollama', 'Ollama');
     const label = `<div class="msg-label"><span>${escapeHtml(name)}</span>${time ? `<span class="msg-time">${escapeHtml(time)}</span>` : ''}</div>`;
     const dataId = msgId ? ` data-msg-id="${msgId}"` : '';
     const cls = `message-wrapper ${role}${excluded ? ' is-excluded' : ''}`;
@@ -459,8 +461,10 @@ function messageHtml(role, content, msgId = null, timestamp = null, meta = null,
     const bubble = isUser
         ? `<div class="message-bubble user"><div class="markdown-body chat-user-text">${escapeHtml(content)}</div></div>`
         : `<div class="message-bubble assistant">${toolTraceHtml(meta && meta.tools)}<div class="markdown-body">${renderMarkdown(content)}</div></div>`;
-    const cards = (!isUser && meta && meta.actions) ? meta.actions.map(id => actionCardHtml(CHAT.actions[id])).join('') : '';
-    return `<div class="${cls}"${dataId}>${label}${bubble}${cards}${actionsHtml(role, content, msgId)}</div>`;
+    const cards = (!isUser && meta && meta.actions && meta.actions.length) ? meta.actions.map(id => actionCardHtml(CHAT.actions[id])).join('')
+        : isMeta && meta.config_id ? `<div class="chat-meta-link"><a class="btn btn-secondary btn-sm" href="/meta-analysis#${Number(meta.config_id)}">${escapeHtml(T('chat.meta_open', 'Voir le résultat complet'))}</a></div>` : '';
+    // Le résultat d'une méta-analyse ne vient pas du modèle du chat : rien à régénérer
+    return `<div class="${cls}"${dataId}>${label}${bubble}${cards}${actionsHtml(role, content, msgId, !isMeta)}</div>`;
 }
 
 function toolTraceHtml(tools, open = false) {
@@ -509,6 +513,33 @@ function unlockActionCards() {
     });
 }
 
+// Méta-analyse lancée depuis la conversation : à la fin, son résultat y est ajouté par le serveur ; on l'affiche
+const _metaWatched = new Set();
+// forced : la méta-analyse que l'on vient de lancer, suivie même si elle est déjà finie (rien à analyser : fin immédiate)
+async function watchMetaRuns(convId, forced = null) {
+    const ids = [...new Set(Object.values(CHAT.actions || {})
+        .filter(a => a && a.action === 'trigger_meta_analysis' && a.status === 'applied')
+        .map(a => Number(a.params && a.params.config_id)).filter(Boolean))];
+    if (!ids.length) return;
+    let running;
+    try { running = new Set((await apiFetch('/api/meta-analysis/running')).running || []); } catch (e) { return; }
+    ids.filter(cid => (running.has(cid) || cid === forced) && !_metaWatched.has(`${convId}:${cid}`)).forEach(cid => {
+        const key = `${convId}:${cid}`;
+        _metaWatched.add(key);
+        const timer = setInterval(async () => {
+            if (CHAT.convId !== convId) { clearInterval(timer); _metaWatched.delete(key); return; }
+            try {
+                const st = await apiFetch('/api/meta-analysis/running');
+                if ((st.running || []).includes(cid) || _activeTaskId) return;  // pas pendant une réponse en cours
+                clearInterval(timer);
+                _metaWatched.delete(key);
+                await loadHistory(convId);
+                loadConversations();
+            } catch (e) { /* nouvel essai au prochain tour */ }
+        }, 3000);
+    });
+}
+
 async function decideAction(id, decision, btn) {
     const card = btn.closest('.action-card');
     card.querySelectorAll('button').forEach(b => { b.disabled = true; });
@@ -518,6 +549,7 @@ async function decideAction(id, decision, btn) {
         card.outerHTML = actionCardHtml(a);
         refreshStatus();
         loadConversations();
+        if (a.action === 'trigger_meta_analysis' && a.status === 'applied') watchMetaRuns(CHAT.convId, Number(a.params && a.params.config_id));
     } catch (e) {
         card.querySelectorAll('button').forEach(b => { b.disabled = false; });
         setError(e.message);

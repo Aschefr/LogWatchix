@@ -3898,6 +3898,7 @@ details[open] > summary > .chat-chevron { transform: rotate(90deg); }
 .action-card { display: flex; flex-direction: column; gap: 0.35rem; max-width: var(--chat-text); padding: 0.65rem 0.8rem; font-size: 0.86rem; background: var(--bg-secondary); border: 1px solid var(--warning); border-radius: 0.6rem; }
 .action-card.applied { border-color: var(--success); }
 .action-card.rejected, .action-card.failed { border-color: var(--border); }
+.chat-meta-link { margin-top: 0.35rem; }
 .action-title { font-weight: 600; overflow-wrap: anywhere; }
 .action-reason, .action-effect { color: var(--text-secondary); font-size: 0.82rem; overflow-wrap: anywhere; }
 .action-buttons { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.4rem 0.5rem; }

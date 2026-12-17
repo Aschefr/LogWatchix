@@ -536,7 +536,9 @@
     "edit_send": "Resend",
     "attached_title": "Original alert",
     "st_web_paused": "Web paused ({n} min): engines not answering",
-    "st_web_full": "Web: hourly limit reached"
+    "st_web_full": "Web: hourly limit reached",
+    "label_meta": "Meta-analysis",
+    "meta_open": "See the full result"
   },
   "config": {
     "title": "Configuration",
@@ -1700,7 +1702,6 @@
     "last_many": "Last dismissal, on {d}: {n} events dismissed.",
     "undo": "Undo"
   },
-
   "sources": {
     "tab_docker": "Docker",
     "tab_hass": "Home Assistant",

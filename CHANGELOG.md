@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- **A meta-analysis started from the Log chat now answers in the conversation**: when it ends, its result appears there by itself (state, summary, key points and recommendations), with a link to the full report. If there was nothing to analyse or the analysis failed, the conversation says so. The AI of the chat can also read meta-analysis results now, so you can keep asking about them.
+
+### Fixed
+- **A technical line could show in a Log chat answer**: the model sometimes wrote its action request as text ("Propose_action: trigger_meta_analysis (…)"). That form is now removed like the others; the action card is enough.
+- **The Log chat AI could propose several keywords glued together as one** ("WAN down, link loss"), which matches no log line and would be split in two the next time the rule is saved. Such a proposal is now refused, and the AI is told to propose one keyword per action.
+
 ## [1.19.2] - 2026-12-17
 
 ### Fixed

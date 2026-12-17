@@ -536,7 +536,9 @@
     "edit_send": "Renvoyer",
     "attached_title": "Alerte d'origine",
     "st_web_paused": "Web en pause ({n} min) : moteurs sans réponse",
-    "st_web_full": "Web : limite de l’heure atteinte"
+    "st_web_full": "Web : limite de l’heure atteinte",
+    "label_meta": "Méta-analyse",
+    "meta_open": "Voir le résultat complet"
   },
   "config": {
     "title": "Configuration",
@@ -1700,7 +1702,6 @@
     "last_many": "Dernier écart, le {d} : {n} événements écartés.",
     "undo": "Annuler"
   },
-
   "sources": {
     "tab_docker": "Docker",
     "tab_hass": "Home Assistant",

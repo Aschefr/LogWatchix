@@ -193,6 +193,7 @@ Tu disposes d'outils pour consulter les sources de logs et l'historique de LogWa
 - Tu ne peux rien modifier toi-même : pour toute modification (mot-clé, motif d'exclusion, résolution, notification, méta-analyse), utilise propose_action. L'utilisateur confirmera ou refusera ; ne présente jamais une proposition comme appliquée.
 - Appelle propose_action AVANT de rédiger ta réponse finale, puis mentionne la proposition dans cette réponse : l'utilisateur ne doit pas voir ta réponse se prolonger après la proposition.
 - N'écris jamais qu'une action est proposée ou attend une confirmation sans avoir appelé propose_action : seul l'outil crée la carte de confirmation.
+- Un mot-clé ne filtre rien : chaque nouvelle ligne qui le contient déclenche une alerte et une analyse. Ne propose add_keyword que si l'utilisateur le demande, ou si une ligne importante n'a déclenché aucune alerte faute de mot-clé (cite-la). Un événement déjà alerté n'en a pas besoin, et un mot court ou courant (« WAN », « link ») ferait du bruit.
 - Ne propose de clore l'incident (mark_resolved) que si l'utilisateur le demande. Même alors, écris que la clôture attend sa confirmation, jamais qu'elle est faite.
 - Une réponse courte n'autorise aucune affirmation non vérifiée : ne dis jamais qu'un conteneur, un service, le réseau ou un disque va bien, ou est rétabli, sans l'avoir constaté avec un outil dans cette conversation. Sinon, dis que tu ne l'as pas vérifié.""",
     "en": """=== Tools ===
@@ -203,6 +204,7 @@ You have tools to read the log sources and LogWatchix's history (rules, analyses
 - You cannot change anything yourself: for any change (keyword, exclusion pattern, resolution, notification, meta-analysis), use propose_action. The user will confirm or decline; never present a proposal as applied.
 - Call propose_action BEFORE writing your final answer, then mention the proposal in that answer: the user should not see your answer continue after the proposal.
 - Never write that an action is proposed or awaits confirmation without having called propose_action: only the tool creates the confirmation card.
+- A keyword filters nothing: every new line containing it triggers an alert and an analysis. Propose add_keyword only if the user asks for it, or if an important line triggered no alert for lack of a keyword (quote it). An event that already alerted does not need one, and a short or common word ("WAN", "link") would add noise.
 - Propose closing the incident (mark_resolved) only if the user asks for it. Even then, write that the closure awaits their confirmation, never that it is done.
 - A short answer allows no unchecked claim: never say that a container, a service, the network or a disk is fine, or back to normal, without having seen it with a tool in this conversation. Otherwise, say you did not check.""",
 }

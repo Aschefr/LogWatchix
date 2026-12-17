@@ -544,6 +544,14 @@ def propose_action(db, action=None, reason=None, rule_id=None, analysis_id=None,
                         f"Propose une action par mot-clé ({' / '.join(f'« {p} »' for p in parts)}), seulement s'il est utile.")
     if "rule_id" in params:
         rule = _rule(db, params["rule_id"])
+        if action == "add_keyword" and not _user_asked_keyword(db, _conversation_id, params["value"]):
+            # Vu le 2026-12-17 : « WAN down » proposé sans demande, alors que sa propre recherche ne trouvait rien
+            lines = log_source.read_tail_lines(log_source.resolve_path(rule.log_file_path), SEARCH_MAX_BYTES)
+            low = params["value"].lower()
+            if lines and not any(low in l.lower() for l in lines):
+                raise ToolError(f"Mot-clé non proposé : « {params['value']} » n'apparaît dans aucune ligne récente de la règle "
+                                f"#{rule.id}, il n'attraperait rien. Un mot-clé ne filtre pas : il ajoute des alertes. "
+                                "Ne le propose que si l'utilisateur le demande.")
         if action == "remove_keyword" and params["value"] not in rule.get_keywords():
             raise ToolError(f"« {params['value']} » n'est pas un mot-clé de la règle #{rule.id} ({', '.join(rule.get_keywords())}).")
         if action == "add_excluded_pattern":
@@ -792,6 +800,19 @@ def _meta_config_for(db, config_id, rule_id, analysis_id, conversation_id) -> in
     raise ToolError(f"Méta-analyse à préciser : passe config_id parmi {listing}.")
 
 
+_ASKS_KEYWORD = re.compile(r"mots?[- ]cl[ée]s?|keywords?", re.IGNORECASE)
+
+
+def _user_asked_keyword(db, conversation_id, value: str) -> bool:
+    """Le dernier message de l'utilisateur parle de mot-clé ou cite cette valeur : il a demandé ce mot-clé."""
+    if conversation_id is None:
+        return True
+    last = (db.query(ChatMessage).filter(ChatMessage.conversation_id == conversation_id, ChatMessage.role == "user")
+            .order_by(ChatMessage.created_at.desc(), ChatMessage.id.desc()).first())
+    text = (last.content if last else "") or ""
+    return bool(_ASKS_KEYWORD.search(text)) or value.lower() in text.lower()
+
+
 def _exclusion_targets(db, rule: Rule, conversation_id) -> tuple:
     """Lignes qu'une exclusion proposée doit recouvrir : celles de l'alerte de la conversation quand elle est de cette
     règle, sinon celles des alertes de la règle sur 30 jours. Aucune ligne : rien à vérifier."""
@@ -885,7 +906,9 @@ TOOLS = [
         "analysis_id de l'alerte : seulement si l'utilisateur demande de clore l'incident), "
         "exclude_from_mttr (analysis_id : exclut UNE analyse précise du calcul du MTTR, ne change ni la règle ni les futures alertes), "
         "resend_notification (analysis_id), trigger_meta_analysis (config_id si connu, sinon rule_id : la méta-analyse "
-        "qui couvre cette règle). Pour ne plus être alerté sur un bruit récurrent, "
+        "qui couvre cette règle). add_keyword ajoute des alertes (chaque ligne qui contient le mot en déclenche une), il "
+        "ne filtre rien : seulement si l'utilisateur le demande ou si une ligne importante n'a pas été alertée. "
+        "Pour ne plus être alerté sur un bruit récurrent, "
         "c'est add_excluded_pattern (ou remove_keyword) qu'il faut proposer. Explique la raison dans reason.",
         {"action": {"type": "string", "enum": list(ACTIONS)}, "reason": {"type": "string"}, "rule_id": _INT,
          "analysis_id": _INT, "config_id": _INT, "value": {"type": "string"}}, ["action", "reason"]),

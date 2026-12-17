@@ -10,6 +10,8 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 - **A technical line could show in a Log chat answer**: the model sometimes wrote its action request as text ("Propose_action: trigger_meta_analysis (…)"). That form is now removed like the others; the action card is enough.
 - **The Log chat AI could propose several keywords glued together as one** ("WAN down, link loss"), which matches no log line and would be split in two the next time the rule is saved. Such a proposal is now refused, and the AI is told to propose one keyword per action.
+- **The Log chat AI proposed keywords nobody asked for, thinking a keyword "filters" the logs**: it is now told that a keyword adds alerts. A keyword the user did not ask for is refused when it appears in no recent line of the rule's source, since it would catch nothing.
+- **"Regenerate" left the previous answer's proposals waiting**: their cards disappeared from the conversation but still counted in "To confirm". Regenerating, deleting or editing a message now removes the proposals still waiting in it; applied or declined ones are kept. Regenerating no longer deletes a meta-analysis result posted after the answer.
 
 ## [1.19.2] - 2026-12-17
 

@@ -494,13 +494,26 @@ async def update_compression(conv_id: int, data: dict, db: Session = Depends(get
     db.commit()
     return {"status": "ok"}
 
+def _drop_message(db: Session, msg: ChatMessage):
+    """Supprime un message et les actions qu'il proposait encore (en attente) : sinon leur carte disparaît de la
+    conversation mais reste comptée « À confirmer ». Les actions déjà appliquées ou refusées sont gardées."""
+    try:
+        ids = [int(i) for i in (json.loads(msg.metadata_json or "{}").get("actions") or [])]
+    except (ValueError, TypeError):
+        ids = []
+    if ids:
+        db.query(ChatAction).filter(ChatAction.id.in_(ids), ChatAction.conversation_id == msg.conversation_id,
+                                    ChatAction.status == "pending").delete(synchronize_session=False)
+    db.delete(msg)
+
+
 @router.delete("/api/message/{msg_id}")
 async def delete_message(msg_id: int, db: Session = Depends(get_db)):
     """Supprime un message individuel par son ID."""
     msg = db.query(ChatMessage).filter(ChatMessage.id == msg_id).first()
     if not msg:
         raise HTTPException(status_code=404, detail="Message not found")
-    db.delete(msg)
+    _drop_message(db, msg)
     db.commit()
     return {"status": "ok"}
 
@@ -755,15 +768,14 @@ async def regenerate_last(conv_id: int, db: Session = Depends(get_db)):
     Supprime le dernier message assistant de la conversation et relance la génération,
     sans ajouter de nouveau message utilisateur.
     """
-    # Supprimer le dernier message assistant
-    last_assistant = (
-        db.query(ChatMessage)
-        .filter(ChatMessage.conversation_id == conv_id, ChatMessage.role == "assistant")
-        .order_by(ChatMessage.created_at.desc())
-        .first()
-    )
+    # Supprimer la dernière réponse du modèle (pas un résultat de méta-analyse ajouté ensuite), avec ses propositions
+    # encore en attente : la nouvelle réponse fera les siennes
+    last_assistant = next((m for m in db.query(ChatMessage)
+                           .filter(ChatMessage.conversation_id == conv_id, ChatMessage.role == "assistant")
+                           .order_by(ChatMessage.created_at.desc(), ChatMessage.id.desc()).limit(5).all()
+                           if '"meta_result"' not in (m.metadata_json or "")), None)
     if last_assistant:
-        db.delete(last_assistant)
+        _drop_message(db, last_assistant)
         db.commit()
 
     last_user = (
@@ -870,6 +882,6 @@ async def delete_last_messages(conv_id: int, count: int = 2, db: Session = Depen
         .all()
     )
     for m in messages:
-        db.delete(m)
+        _drop_message(db, m)
     db.commit()
     return {"status": "ok", "deleted": len(messages)}

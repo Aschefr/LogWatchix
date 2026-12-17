@@ -604,6 +604,8 @@ function deleteMessage(msgId, btn) {
             wrapper.remove();
             if (nextId) nextWrapper.remove();
             loadContext();
+            refreshStatus();  // ses propositions en attente sont retirées avec lui
+            loadConversations();
         } catch (e) { setError(e.message); }
     });
 }
@@ -659,6 +661,7 @@ async function retryLastAiMsg() {
         await apiFetch(`/chat/api/regenerate/${CHAT.convId}`, { method: 'POST' });
         await loadHistory(CHAT.convId);
         refreshStatus();
+        loadConversations();
     } catch (e) { setError(e.message); }
     if (!_activeTaskId) setSendBtn(false);
 }

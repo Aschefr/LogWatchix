@@ -18,7 +18,7 @@ from typing import Optional
 
 from app import logger
 from app.services import diagnostics as diag
-from app.services import llm_tools
+from app.services import flow_direction, llm_tools
 from app.services.alert_analysis import BLOCKED_LINE, _load_json, syslog_origin
 from app.services.app_config import llm_options
 from app.services.log_guard import addresses_the_ai, fence
@@ -155,8 +155,8 @@ def _task(rule, result: dict, links: list, lang: str) -> str:
         summary=result.get("summary") or "", cause=data.get("probable_cause") or second_look_label(lang, "unknown"),
         lines=fence(lines), links=", ".join(f"{l['name']} ({l['kind']})" for l in links) or second_look_label(lang, "none"),
         now=datetime.utcnow().strftime("%Y-%m-%d %H:%M"))
-    origin = syslog_origin(lines, lang)
-    return f"{task}\n\n{origin}" if origin else task
+    notes = [n for n in (syslog_origin(lines, lang), flow_direction.note(lines, lang)) if n]
+    return "\n\n".join([task, *notes])
 
 
 def _args(raw) -> dict:

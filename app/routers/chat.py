@@ -19,7 +19,7 @@ from app.services.llm_tools import apply_action, action_to_dict
 from app.services import cve_lookup, web_search
 from app.services.prompts import SECURITY_ALERT_INSTRUCTIONS, WEB_TOOLS_INSTRUCTIONS
 from app.services.prompts import CHAT_ANALYSIS_CONTEXT, CHAT_NO_TOOLS_INSTRUCTIONS, CHAT_TOOLS_INSTRUCTIONS, DIAG_TOOLS_INSTRUCTIONS, DIAG_LINKS_INSTRUCTIONS, INVESTIGATION_PROMPT
-from app.services import dashboard_watch, diagnostics, event_notes
+from app.services import dashboard_watch, diagnostics, event_notes, flow_direction
 from app.services.alert_analysis import render_notes
 from app.services.orchestrator import Orchestrator
 from app.services.task_manager import task_manager, ChatTaskEntry
@@ -276,6 +276,9 @@ def _analysis_block(analysis: Analysis, rule: Optional[Rule], lang: str) -> list
     lines.append(f"{'Analysis' if en else 'Analyse'} #{analysis.id} [{analysis.detection_id or '-'}] — "
                  f"{analysis.analyzed_at.strftime('%Y-%m-%d %H:%M') if analysis.analyzed_at else '?'} UTC — {analysis.severity}")
     lines += ["", f"=== {'Triggering events' if en else 'Événements déclencheurs'} ===", analysis.triggered_line or ""]
+    flow = flow_direction.note(analysis.triggered_line or "", lang)
+    if flow:
+        lines.append(flow)
     before = json.loads(analysis.context_before_json or "[]")
     after = json.loads(analysis.context_after_json or "[]")
     if before or after:

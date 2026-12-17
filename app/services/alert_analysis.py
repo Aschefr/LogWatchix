@@ -11,7 +11,7 @@ from typing import List, Optional
 from sqlalchemy import desc
 
 from app.models import Analysis, Rule
-from app.services import log_source
+from app.services import flow_direction, log_source
 from app.services.log_guard import addresses_the_ai, fence
 from app.services.prompts import ALERT_SYSTEM, label
 from app.utils.log_utils import line_signature
@@ -236,6 +236,8 @@ def build_alert_messages(rule: Rule, events_text: str, matched_keywords: Optiona
     origin = syslog_origin(events_text, lang)
     if origin:
         events_head += origin + "\n"
+    # Après les lignes : avant, e4b gardait le « from <serveur> » de la ligne (mesuré le 2026-12-17)
+    flow = flow_direction.note(events_text, lang)
 
     # Budget : contexte total moins une réserve pour la réponse (et le raisonnement s'il est actif)
     reserve = 2048 + (2048 if config.get("ollama_think", False) else 0)
@@ -245,10 +247,10 @@ def build_alert_messages(rule: Rule, events_text: str, matched_keywords: Optiona
     # Les notes passent avant l'historique et le contexte, sans priver l'analyse de ses lignes
     notes_block = render_notes(notes, lang, max_chars=max(800, remaining // 3))
     remaining -= len(notes_block)
-    events_room = max(500, remaining - 200 - len(events_head))
+    events_room = max(500, remaining - 200 - len(events_head) - len(flow))
     if len(events_text) > events_room:
         events_text = events_text[:events_room] + "…"
-    events = events_head + fence(events_text)
+    events = events_head + fence(events_text) + (f"\n{flow}" if flow else "")
     remaining -= len(events)
 
     sections = [rule_block, events]

@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.19.1] - 2026-12-17
 
 ### Security
 - **The key that fences logs from the AI's instructions could be read from the interface**: LogWatchix keeps a secret key in `data/fence.key` to mark where log lines start and end in what it sends to the AI, so that a line written by an attacker cannot pass for an instruction. The file browser of *Local file* sources showed this key, and a *Local file* rule could even watch it and send it to the AI. Someone who reads it could write log lines that break out of that fence. It is now refused and hidden everywhere, like the SSH key and the databases. Nothing to do after updating.

@@ -48,7 +48,7 @@ def check_for_updates(current_version):
             _update_cache = result
             return result
 
-        url = "https://api.github.com/repos/Aschefr/log-to-llm-sentinel/releases/latest"
+        url = "https://api.github.com/repos/Aschefr/LogWatchix/releases/latest"
         headers = {"User-Agent": "LogWatchix-App"}
         # follow_redirects : après un renommage du dépôt, GitHub répond 301 vers la nouvelle adresse
         with httpx.Client(headers=headers, timeout=5.0, follow_redirects=True) as client:

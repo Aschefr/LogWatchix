@@ -63,8 +63,8 @@ If you are using Unraid, LogWatchix is available directly from the **Community A
 Either **Clone** this repository or **Download** the project as a ZIP and extract it on your computer.
 
 ```bash
-git clone https://github.com/Aschefr/log-to-llm-sentinel
-cd log-to-llm-sentinel
+git clone https://github.com/Aschefr/LogWatchix
+cd LogWatchix
 ```
 
 ### 3. Generate your Configuration
@@ -249,8 +249,8 @@ If you want to run LogWatchix locally for development without Docker:
 ### 2. Setup
 1. Clone the repository and navigate to it:
    ```bash
-   git clone https://github.com/Aschefr/log-to-llm-sentinel
-   cd log-to-llm-sentinel
+   git clone https://github.com/Aschefr/LogWatchix
+   cd LogWatchix
    ```
 2. Create and activate a Python virtual environment:
    ```bash

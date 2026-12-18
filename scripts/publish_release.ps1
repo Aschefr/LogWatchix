@@ -141,5 +141,5 @@ foreach ($name in @($Image, $OldImage)) {
 }
 
 Write-Host "`n=== Release $Tag complete! ===" -ForegroundColor Green
-Write-Host "  GitHub: https://github.com/Aschefr/log-to-llm-sentinel/releases/tag/$Tag"
+Write-Host "  GitHub: https://github.com/Aschefr/LogWatchix/releases/tag/$Tag"
 Write-Host "  Docker: https://hub.docker.com/r/$Image (and $OldImage)"

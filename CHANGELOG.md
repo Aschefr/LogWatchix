@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+- **The GitHub repository is now `Aschefr/LogWatchix`**: the update check, the README and the release script use the new address. The old address keeps redirecting, so nothing changes for installs from 1.19.0 on.
+
 ## [1.22.0] - 2026-12-17
 
 ### Added

@@ -54,6 +54,11 @@ class SeenLines:
         while len(self._keys) > SEEN_MAX_LINES:
             del self._keys[next(iter(self._keys))]
 
+    def copy(self) -> "SeenLines":
+        twin = SeenLines()
+        twin._keys = dict(self._keys)
+        return twin
+
     def __contains__(self, line: str) -> bool:
         return hash(line) in self._keys
 
@@ -213,6 +218,14 @@ class LogWatcher:
         if asyncio.iscoroutine(result):
             await result
 
+    def _forget_nothing(self, rule_id: int, known_lines: Optional[SeenLines], known_skipped: int, file_size: int):
+        """Fichier réécrit : ne pas relire tout ce qui a déjà été lu, y compris avant une réécriture précédente (vu en
+        prod le 2026-12-18 : deux réécritures à 12 s d'écart, la version intermédiaire n'avait qu'une partie des vieilles
+        lignes). Retourne (lignes connues, taille à rattraper, lignes déjà ignorées) ; la mémoire reste bornée."""
+        known = self._seen[rule_id]
+        self._seen[rule_id] = known.copy()
+        return known, file_size, known_skipped if known_lines is not None else 0
+
     async def _watch_file(self, rule: Rule):
         """Surveille un fichier de log spécifique."""
         filepath = rule.log_file_path
@@ -263,14 +276,12 @@ class LogWatcher:
                     else:
                         logger.info("LogWatcher", f"Fichier {filepath} recréé (inode {known_inode} → {current_inode}), relu depuis le début sans les lignes déjà lues.")
                         position, partial_since, skipping = 0, None, False
-                        known_lines, known_until, known_skipped = self._seen[rule_id], file_size, 0
-                        self._seen[rule_id] = SeenLines()
+                        known_lines, known_until, known_skipped = self._forget_nothing(rule_id, known_lines, known_skipped, file_size)
                 # Fallback : vérifier si le fichier a été tronqué
                 elif file_size < position:
                     logger.info("LogWatcher", f"Fichier {filepath} tronqué, relu depuis le début sans les lignes déjà lues.")
                     position, partial_since, skipping = 0, None, False
-                    known_lines, known_until, known_skipped = self._seen[rule_id], file_size, 0
-                    self._seen[rule_id] = SeenLines()
+                    known_lines, known_until, known_skipped = self._forget_nothing(rule_id, known_lines, known_skipped, file_size)
 
                 # Mettre à jour l'inode connu
                 self._file_inodes[rule_id] = current_inode

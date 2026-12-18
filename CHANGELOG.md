@@ -7,6 +7,9 @@ All notable changes to this project will be documented in this file.
 ### Changed
 - **The GitHub repository is now `Aschefr/LogWatchix`**: the update check, the README and the release script use the new address. The old address keeps redirecting, so nothing changes for installs from 1.19.0 on.
 
+### Fixed
+- **A log file rewritten twice in a row could have old lines alerted again**: when a file was rewritten while LogWatchix was still re-reading the previous rewrite, only the lines of that intermediate version were remembered. Seen in production (nextcloud.log rewritten twice 12 s apart). Lines read before every rewrite are now remembered, within the same memory limit.
+
 ## [1.22.0] - 2026-12-17
 
 ### Added

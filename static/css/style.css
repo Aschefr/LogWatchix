@@ -3412,6 +3412,7 @@ button.collapse-toggle:hover { color: var(--text-primary); }
 .cfg-row-control { min-width: 0; }
 .cfg-row-control.form-group { margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
 .cfg-row--short .cfg-row-control input { max-width: 11rem; }
+.cfg-app-url-use { align-self: flex-start; max-width: 100%; overflow-wrap: anywhere; text-align: left; }
 .cfg-row--toggle .cfg-row-control { display: flex; justify-content: flex-end; }
 .cfg-row--toggle .toggle-switch { margin: 0; }
 .cfg-save-state { font-size: 0.76rem; font-variant-numeric: tabular-nums; }
@@ -3707,6 +3708,26 @@ button.collapse-toggle:hover { color: var(--text-primary); }
 .nav-stats .stat-value + .stat-label { margin-left: 0.3rem; }
 .theme-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2rem; padding: 0; color: var(--text-secondary); cursor: pointer; transition: border-color 0.15s ease-out, color 0.15s ease-out; }
 .theme-btn:hover { border-color: var(--text-secondary); color: var(--text-primary); }
+/* Trouver une alerte par son ID : une loupe, le champ s'ouvre dessous (comme le choix de langue) */
+.nav-find { position: relative; flex: none; }
+#nav-find-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--text-primary); }
+.nav-find-pop { position: absolute; top: calc(100% + 6px); right: 0; z-index: 1000; display: flex; flex-direction: column; gap: 0.4rem; width: min(19rem, calc(100vw - 2rem)); box-sizing: border-box; padding: 0.7rem 0.75rem; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 0.5rem; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
+.nav-find-pop[hidden] { display: none; }
+.nav-find-label { font-size: 0.8rem; font-weight: 600; color: var(--text-primary); }
+.nav-find-row { display: flex; gap: 0.4rem; }
+.nav-find-row input { flex: 1; min-width: 0; height: 2rem; box-sizing: border-box; padding: 0 0.55rem; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 0.4rem; color: var(--text-primary); font-size: 0.85rem; }
+.nav-find-row input::placeholder { color: var(--text-secondary); opacity: 0.7; }
+.nav-find-row input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.nav-find-msg { margin: 0; font-size: 0.75rem; }
+.nav-find-msg.is-error { color: var(--danger); }
+@media (min-width: 769px) and (max-width: 1279px) { .nav-find { margin-right: 0.75rem; } }
+/* Phone: the second row is full (switches, theme, language), so the magnifier sits next to the menu button,
+   and the field spans the header */
+@media (max-width: 768px) {
+    .hamburger-btn { order: -2; }
+    .nav-find { position: static; order: -1; margin: 0 auto 0 0.5rem; }
+    .nav-find-pop { left: 1rem; right: 1rem; width: auto; }
+}
 .lang-switcher-wrapper { position: relative; }
 .lang-btn { display: flex; align-items: center; gap: 0.35rem; padding: 0 0.55rem; color: var(--text-secondary); font-size: 0.8rem; cursor: pointer; transition: border-color 0.15s ease-out, color 0.15s ease-out; }
 .lang-btn:hover { border-color: var(--text-secondary); color: var(--text-primary); }

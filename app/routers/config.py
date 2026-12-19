@@ -20,7 +20,7 @@ import httpx
 from app import logger
 from app.utils.notification_i18n import nt
 
-from app.services import config_status
+from app.services import app_link, config_status
 import functools
 
 router = APIRouter(prefix="/api/config", tags=["config"])
@@ -108,6 +108,7 @@ class ConfigUpdate(BaseModel):
     ai_instances: Optional[list] = None      # [{name, url}]
     ollama_fallbacks: Optional[list] = None  # [{url, model}] dans l'ordre
     instance_name: Optional[str] = None  # nom de l'instance (multi-déploiement)
+    app_url: Optional[str] = None  # adresse de l'interface, pour les liens des notifications
     discord_webhook_url: Optional[str] = None
     auto_delete_analyses: Optional[bool] = None
     auto_delete_retention_days: Optional[int] = None
@@ -195,6 +196,7 @@ def get_config():
             "ai_instances": ai_instances.instances_from(config),
             "ollama_fallbacks": ai_instances.fallbacks_from(config),
             "instance_name": config.instance_name or '',
+            "app_url": config.app_url or '',
             "discord_webhook_url": config.discord_webhook_url or '',
             "auto_delete_analyses": config.auto_delete_analyses,
             "auto_delete_retention_days": config.auto_delete_retention_days,
@@ -277,6 +279,11 @@ async def update_config(config_data: ConfigUpdate):
             config.chat_compression_mode = "summary" if config_data.chat_compression_mode == "compact" else config_data.chat_compression_mode
         if config_data.instance_name is not None:
             config.instance_name = config_data.instance_name
+        if config_data.app_url is not None:
+            url = app_link.normalize(config_data.app_url)
+            if config_data.app_url.strip() and not url:
+                raise HTTPException(status_code=400, detail="app_url_invalid")
+            config.app_url = url
         if config_data.discord_webhook_url is not None:
             config.discord_webhook_url = config_data.discord_webhook_url
         if config_data.auto_delete_analyses is not None:

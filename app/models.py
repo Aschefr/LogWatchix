@@ -325,6 +325,7 @@ class GlobalConfig(Base):
     ollama_prompt_lang = Column(String, default='fr')  # 'fr' | 'en' — langue des prompts d'analyse
     site_lang = Column(String, default='fr')  # langue du site (header) — utilisée pour les notifications
     instance_name = Column(String, default='')  # nom de l'instance pour différencier les notifications multi-déploiement
+    app_url = Column(String, default='')  # adresse de l'interface, pour le lien vers l'alerte dans les notifications ; vide : pas de lien
     chat_system_prompt = Column(Text, default="")
     chat_ollama_url = Column(String, default="")  # Serveur Ollama du Log chat ; vide : celui des analyses
     chat_ollama_model = Column(String, default="")  # Modèle du Log chat ; vide : celui des analyses

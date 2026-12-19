@@ -426,7 +426,7 @@ def search_by_detection_id(id: str = Query(..., description="ID de détection à
     """Retrouve une critique par son detection_id."""
     db = SessionLocal()
     try:
-        analysis = db.query(Analysis).filter(Analysis.detection_id == id).first()
+        analysis = analysis_events.find_by_detection_id(db, id)
         if not analysis:
             return {"found": False}
 

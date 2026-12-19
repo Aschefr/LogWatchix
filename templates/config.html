@@ -167,6 +167,10 @@
                 {% call field('instance-name', 'config.instance_name_label', 'Nom de l\'instance', 'config.instance_name_hint', 'Ajouté en préfixe dans les sujets de notifications.') %}
                     <input type="text" id="instance-name" data-i18n-placeholder="config.instance_name_placeholder" placeholder="ex: Prod, Dev, Maison...">
                 {% endcall %}
+                {% call field('app-url', 'config.app_url_label', 'Adresse de LogWatchix', 'config.app_url_hint', "Ajoute à chaque alerte notifiée un lien qui l'ouvre dans LogWatchix. C'est l'adresse que tu tapes dans ton navigateur. Vide : pas de lien.") %}
+                    <input type="url" id="app-url" class="mono" spellcheck="false" autocomplete="off" placeholder="http://192.168.1.10:10911">
+                    <button type="button" class="btn btn-secondary btn-sm cfg-app-url-use hidden" id="app-url-use"></button>
+                {% endcall %}
             </div>
 
             <div class="rp-card" id="smtp-section">
@@ -664,7 +668,7 @@
 {% block scripts %}
 <script src="/static/js/model_study.js?v=8"></script>
 <script src="/static/js/ai_instances_config.js?v=4"></script>
-<script src="/static/js/config.js?v=29"></script>
+<script src="/static/js/config.js?v=30"></script>
 <script src="/static/js/passkey.js?v=1"></script>
 <script src="/static/js/auth_config.js?v=1"></script>
 <script src="/static/js/diagnostics_config.js?v=18"></script>

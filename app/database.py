@@ -203,6 +203,8 @@ def init_db():
         "ALTER TABLE global_config ADD COLUMN ai_instances_json TEXT DEFAULT '[]'",
         "ALTER TABLE global_config ADD COLUMN ollama_fallbacks_json TEXT DEFAULT '[]'",
         "ALTER TABLE analyses ADD COLUMN answered_by VARCHAR",
+        # Adresse de l'interface, pour le lien vers l'alerte dans les notifications
+        "ALTER TABLE global_config ADD COLUMN app_url VARCHAR DEFAULT ''",
     ]
 
     with engine.connect() as conn:

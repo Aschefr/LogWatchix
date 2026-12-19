@@ -1,3 +1,4 @@
+import html
 import smtplib
 import ssl
 import urllib.request
@@ -37,12 +38,15 @@ class NotificationService:
         to_email: Optional[str] = None,
         kind: str = "info",
         severity: Optional[str] = None,
+        link: Optional[str] = None,
+        link_label: str = "",
     ) -> bool:
         """
         Envoie une notification selon la méthode configurée.
         kind : "alert" (avec sa sévérité), "manual" (envoyée par l'utilisateur lui-même) ou "info" (tout le reste :
         mots-clés, pilote automatique, résolutions, silences, méta-analyses planifiées).
         En mode discret, seules les alertes critiques et les envois manuels partent.
+        link : adresse de l'alerte dans l'interface, ajoutée à la fin du message (jamais coupée par la limite de taille).
         """
         if kind != "manual" and not (kind == "alert" and (severity or "").lower() == "critical") and _quiet_mode():
             logger.info("Notification", f"Mode discret : non envoyée — {subject[:120]}")
@@ -50,12 +54,16 @@ class NotificationService:
         method = config.get("notification_method", "smtp")
         logger.debug("Notification", f"Méthode de notification : {method}")
 
+        label = link_label or link
+        footer = f"[{label}]({link})" if link else ""
         if method == "smtp":
+            if link:
+                body += f'<p><a href="{html.escape(link)}">{html.escape(label)}</a></p>'
             sent = self._send_smtp(subject, body, config, to_email)
         elif method == "apprise":
-            sent = self._send_apprise(subject, body, config)
+            sent = self._send_apprise(subject, body, config, footer)
         elif method == "discord":
-            sent = self._send_discord(subject, body, config)
+            sent = self._send_discord(subject, body, config, footer, link)
         else:
             logger.warning("Notification", f"Méthode inconnue: {method}")
             return False
@@ -134,6 +142,7 @@ class NotificationService:
         subject: str,
         body: str,
         config: dict,
+        footer: str = "",
     ) -> bool:
         """
         Envoie une notification via Apprise API.
@@ -150,11 +159,13 @@ class NotificationService:
         try:
             # Discord et d'autres services ont des limites de caractères (souvent 2000).
             # On utilise la limite configurée (apprise_max_chars).
-            max_chars = config.get("apprise_max_chars", 1900)
+            max_chars = config.get("apprise_max_chars", 1900) - (len(footer) + 2 if footer else 0)
             safe_body = body
             if len(body) > max_chars:
                 trunc_msg = "\n\n⚠️ **Message tronqué car trop long...**"
                 safe_body = body[:max_chars - len(trunc_msg)] + trunc_msg
+            if footer:
+                safe_body += "\n\n" + footer
 
             payload = {
                 "title": subject,
@@ -200,6 +211,8 @@ class NotificationService:
         subject: str,
         body: str,
         config: dict,
+        footer: str = "",
+        link: Optional[str] = None,
     ) -> bool:
         """
         Envoie une notification via un Webhook Discord.
@@ -213,11 +226,13 @@ class NotificationService:
 
         try:
             # Discord limit is 2000 chars per embed description
-            max_chars = 1900
+            max_chars = 1900 - (len(footer) + 2 if footer else 0)
             safe_body = body
             if len(body) > max_chars:
                 trunc_msg = "\n\n⚠️ **Message tronqué car trop long...**"
                 safe_body = body[:max_chars - len(trunc_msg)] + trunc_msg
+            if footer:
+                safe_body += "\n\n" + footer
 
             color = 0x3498db
             if "CRITICAL" in subject or "🚨" in subject:
@@ -233,7 +248,8 @@ class NotificationService:
                     {
                         "title": subject,
                         "description": safe_body,
-                        "color": color
+                        "color": color,
+                        **({"url": link} if link else {}),
                     }
                 ]
             }

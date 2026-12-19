@@ -646,6 +646,13 @@ async function loadAnalyses(reset) {
         if (RP.an.hasMore) list.insertAdjacentHTML('beforeend', `<button class="btn btn-secondary rp-more" onclick="loadAnalyses(false)">${esc(T('monitor.show_more', 'Afficher plus'))}</button>`);
         if (focusId) {
             const card = document.getElementById(`analysis-card-${focusId}`);
+            if (!card && (RP.an.period || RP.an.openOnly || RP.an.filter !== 'all')) {
+                // Alerte plus ancienne que la période affichée (ID d'une notification, lien du tableau de bord) : on montre tout
+                RP.an.period = ''; RP.an.openOnly = false; RP.an.filter = 'all';
+                document.getElementById('an-period').value = '';
+                document.getElementById('an-open-only').checked = false;
+                return loadAnalyses(true);
+            }
             if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); markAnalysisAsViewed(focusId); }
             RP.focusAnalysisId = null;
         }

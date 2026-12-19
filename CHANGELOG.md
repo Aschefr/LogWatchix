@@ -4,11 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Find an alert by its ID**: a magnifier in the header, on every page, opens a field where you paste the ID shown in a notification or on a card (`a1b2c3d4`, `#A1B2C3D4` or `ID: a1b2c3d4` all work). Enter opens the alert on its rule page. The history search of the dashboard also finds an alert by its ID.
+- **A link to the alert in notifications**: set the new "LogWatchix address" in Configuration › Notifications (the address you type in your browser, one click fills in the current one) and each notified alert ends with a link that opens it. On Discord the title is clickable too. The link is kept when a long message is cut. Left empty, notifications stay as before.
+
 ### Changed
 - **The GitHub repository is now `Aschefr/LogWatchix`**: the update check, the README and the release script use the new address. The old address keeps redirecting, so nothing changes for installs from 1.19.0 on.
 
 ### Fixed
 - **A log file rewritten twice in a row could have old lines alerted again**: when a file was rewritten while LogWatchix was still re-reading the previous rewrite, only the lines of that intermediate version were remembered. Seen in production (nextcloud.log rewritten twice 12 s apart). Lines read before every rewrite are now remembered, within the same memory limit.
+- **A link to an older alert showed an empty list**: the Analyses tab of a rule shows the last 7 days by default, so an alert from earlier, opened from a link, was not there. The tab now switches to "All" when the alert it was asked to show is older.
 
 ## [1.22.0] - 2026-12-17
 

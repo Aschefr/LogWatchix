@@ -450,10 +450,10 @@ def monitor_page(search: str = None, rule: int = None, line: str = None):
     """Ancienne page Monitor : redirige vers la page de la règle (liens des notifications, du chat, etc.)."""
     if search:
         from app.database import SessionLocal
-        from app.models import Analysis
+        from app.services import analysis_events
         db = SessionLocal()
         try:
-            a = db.query(Analysis).filter(Analysis.detection_id == search.strip().lstrip("#")).first()
+            a = analysis_events.find_by_detection_id(db, search)
             if a:
                 return RedirectResponse(f"/rules/{a.rule_id}?analysis={a.id}#analyses")
         finally:

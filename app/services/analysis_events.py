@@ -4,6 +4,7 @@ même événement. Rien n'est supprimé : les statistiques et l'apprentissage co
 """
 import hashlib
 import json
+import re
 from datetime import datetime, timedelta
 from typing import List, Optional, Tuple
 
@@ -244,11 +245,25 @@ def counts(events: List[dict]) -> dict:
     return result
 
 
+def detection_id_of(text: str) -> str:
+    """L'ID de détection tapé ou collé : « #A1B2C3D4 », « ID: a1b2c3d4 » ou « [ID: a1b2c3d4] » donnent « a1b2c3d4 »."""
+    found = re.search(r"\b[0-9a-f]{8}\b", text or "", re.IGNORECASE)
+    return found.group(0).lower() if found else (text or "").strip().lstrip("#").lower()
+
+
+def find_by_detection_id(db, text: str):
+    """L'occurrence qui porte cet ID de détection, ou None."""
+    ident = detection_id_of(text)
+    return db.query(Analysis).filter(Analysis.detection_id == ident).first() if ident else None
+
+
 def matching(db, text: str) -> set:
-    """Les événements (règle, clé) dont une occurrence contient ce texte, dans ses lignes ou dans l'analyse de l'IA."""
+    """Les événements (règle, clé) dont une occurrence contient ce texte, dans ses lignes ou dans l'analyse de l'IA, ou
+    porte cet ID de détection (« #a1b2c3d4 », tel qu'affiché sur les cartes et dans les notifications)."""
     rows = db.query(Analysis.rule_id, Analysis.event_key).filter(or_(
         Analysis.triggered_line.icontains(text, autoescape=True), Analysis.summary.icontains(text, autoescape=True),
-        Analysis.ollama_response.icontains(text, autoescape=True))).distinct().all()
+        Analysis.ollama_response.icontains(text, autoescape=True),
+        Analysis.detection_id == detection_id_of(text))).distinct().all()
     return {(r.rule_id, r.event_key) for r in rows}
 
 

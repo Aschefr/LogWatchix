@@ -398,11 +398,69 @@ function renderBack() {
     btn.setAttribute('aria-label', title);
 }
 
+/* ── Trouver une alerte par son ID ────────────────────────────────────────── */
+/* L'ID vient d'une notification (Discord, e-mail) ou d'une carte : on le colle, Entrée ouvre l'alerte sur sa règle. */
+
+function setFindOpen(open) {
+    const pop = document.getElementById('nav-find-pop');
+    const btn = document.getElementById('nav-find-btn');
+    if (!pop || pop.hidden === !open) return;
+    pop.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    if (open) {
+        resetFindMessage();
+        document.getElementById('nav-find-input').select();
+        document.getElementById('nav-find-input').focus();
+    }
+}
+
+function resetFindMessage() {
+    const msg = document.getElementById('nav-find-msg');
+    msg.classList.remove('is-error');
+    msg.textContent = hT('header.find_hint', "Tel qu'affiché sur la carte ou dans la notification, par exemple a1b2c3d4.");
+}
+
+function findMessage(text) {
+    const msg = document.getElementById('nav-find-msg');
+    msg.classList.add('is-error');
+    msg.textContent = text;
+}
+
+async function findDetection(e) {
+    e.preventDefault();
+    const input = document.getElementById('nav-find-input');
+    const raw = input.value.trim();
+    if (!raw) return findMessage(hT('header.find_empty', 'Saisis ou colle un ID.'));
+    try {
+        const res = await apiFetch(`/api/monitor/search?id=${encodeURIComponent(raw)}`);
+        if (!res.found) return findMessage(hT('header.find_missing', "Aucune alerte avec l'ID {id}. Elle a peut-être été supprimée.", { id: (raw.match(/\b[0-9a-f]{8}\b/i) || [raw.replace(/^#/, '')])[0] }));
+        const a = res.analysis;
+        location.href = `/rules/${a.rule_id}?analysis=${a.id}#analyses`;
+    } catch (err) {
+        findMessage(hT('header.find_error', 'Recherche impossible : LogWatchix ne répond pas.'));
+    }
+}
+
+function setupFind() {
+    const wrap = document.getElementById('nav-find');
+    if (!wrap) return;
+    document.getElementById('nav-find-btn').addEventListener('click', () => setFindOpen(document.getElementById('nav-find-pop').hidden));
+    document.getElementById('nav-find-pop').addEventListener('submit', findDetection);
+    document.getElementById('nav-find-input').addEventListener('input', resetFindMessage);
+    document.addEventListener('click', e => { if (!wrap.contains(e.target)) setFindOpen(false); });
+    wrap.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || document.getElementById('nav-find-pop').hidden) return;
+        setFindOpen(false);
+        document.getElementById('nav-find-btn').focus();
+    });
+}
+
 /* ── Démarrage ───────────────────────────────────────────────────────────── */
 
 document.addEventListener('DOMContentLoaded', () => {
     applyThemeIcon(localStorage.getItem('theme') || 'dark');
     setupBack();
+    setupFind();
     updateSystemStats();
     setInterval(() => { if (!document.hidden) updateSystemStats(); }, 10000);
     setInterval(renderServerTime, 1000);
@@ -421,6 +479,7 @@ document.addEventListener('DOMContentLoaded', () => {
         renderVersionBadge();
         applyThemeIcon(document.documentElement.getAttribute('data-theme') || 'dark');
         renderBack();
+        if (!document.getElementById('nav-find-pop').hidden) resetFindMessage();
         if (dialog.open) renderChangelog();
     });
 });

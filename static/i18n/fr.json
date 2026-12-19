@@ -52,7 +52,14 @@
     "changelog_github": "Voir sur GitHub",
     "changelog_next": "Prochaine version",
     "changelog_installed": "Installée",
-    "changelog_empty": "Journal des versions indisponible."
+    "changelog_empty": "Journal des versions indisponible.",
+    "find_title": "Trouver une alerte par son ID",
+    "find_label": "ID de la détection",
+    "find_open": "Ouvrir",
+    "find_hint": "Tel qu'affiché sur la carte ou dans la notification, par exemple a1b2c3d4.",
+    "find_empty": "Saisis ou colle un ID.",
+    "find_missing": "Aucune alerte avec l'ID {id}. Elle a peut-être été supprimée.",
+    "find_error": "Recherche impossible : LogWatchix ne répond pas."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -121,7 +128,7 @@
     "unread_many": "{n} événements non lus",
     "unread_action": "Voir",
     "unread_why": "Critique, ou incident encore ouvert.",
-    "search_placeholder": "Rechercher dans l'historique",
+    "search_placeholder": "Rechercher dans l’historique ou un #ID",
     "rules_filter": "Filtrer par règle",
     "rules_all": "Toutes les règles",
     "trend_title": "Alertes · 7 jours",
@@ -801,7 +808,10 @@
     "chat_ollama_model": "Modèle du chat",
     "chat_ollama_model_hint": "Facultatif : un modèle de n'importe quelle instance, par exemple un plus gros pour tes questions. Sur une autre instance, le chat ne ralentit pas les analyses. Se change aussi depuis la page Log chat.",
     "chat_model_same": "Comme les analyses ({model})",
-    "chat_model_absent": "{model} (absent de ce serveur)"
+    "chat_model_absent": "{model} (absent de ce serveur)",
+    "app_url_label": "Adresse de LogWatchix",
+    "app_url_hint": "Ajoute à chaque alerte notifiée un lien qui l'ouvre dans LogWatchix. C'est l'adresse que tu tapes dans ton navigateur. Vide : pas de lien.",
+    "app_url_use": "Utiliser {url}"
   },
   "common": {
     "retry": "Ré-essayer",
@@ -1119,7 +1129,8 @@
     "ai_back_subject": "[LogWatchix] L'IA répond de nouveau",
     "ai_back_body": "Les alertes en attente ont été analysées. Celles qui le méritaient ont été notifiées, avec la mention « analysée en différé ».",
     "late_note": "Analysée en différé : l'IA ne répondait pas au moment de l'alerte ({time}).",
-    "repeat_note": "Cet événement s'est répété {n} fois depuis la dernière notification."
+    "repeat_note": "Cet événement s'est répété {n} fois depuis la dernière notification.",
+    "open_alert": "Ouvrir l'alerte dans LogWatchix"
   },
   "api_errors": {
     "orchestrator_not_configured": "Orchestrateur non configuré",
@@ -1168,7 +1179,8 @@
     "passkey_not_found": "Clé d'accès introuvable.",
     "too_many_attempts": "Trop d'essais : réessaie plus tard.",
     "login_failed": "Connexion refusée.",
-    "webhook_token_required": "Avec la connexion active, l'envoi par numéro de règle est refusé : utilise l'URL avec le jeton du webhook."
+    "webhook_token_required": "Avec la connexion active, l'envoi par numéro de règle est refusé : utilise l'URL avec le jeton du webhook.",
+    "app_url_invalid": "Adresse invalide : elle doit commencer par http:// ou https://, sans espace."
   },
   "rf": {
     "sections": "Sections des réglages",

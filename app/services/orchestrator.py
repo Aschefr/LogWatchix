@@ -7,7 +7,7 @@ from datetime import datetime
 
 from app.database import SessionLocal
 from app.models import Rule, Analysis, GlobalConfig
-from app.services import analysis_events, monitoring
+from app.services import analysis_events, app_link, monitoring
 from app.services.ollama_service import OllamaService
 from app.services.notification_service import NotificationService
 from app.services.app_config import config_to_dict, llm_options
@@ -521,7 +521,8 @@ class Orchestrator:
             notify_body += f"\n\n{text}" if is_short_channel else f"<p><em>{html.escape(text)}</em></p>"
 
         sent = await asyncio.to_thread(self.notifier.send, subject, notify_body, config,
-                                       kind="manual" if manual else "alert", severity=severity)
+                                       kind="manual" if manual else "alert", severity=severity,
+                                       link=app_link.alert_url(config, detection_id), link_label=nt('open_alert', lang))
         analysis.notified = bool(sent)
         db.commit()
         return True

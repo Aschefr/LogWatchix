@@ -223,6 +223,9 @@ def get_events(limit: int = 20, offset: int = 0, rule_id: int | None = None, sev
         if q:
             found = analysis_events.matching(db, q)
             events = [e for e in events if (e["rule_id"], e["key"]) in found]
+            if focus is None:  # un ID cherché montre son occurrence à lui dans l'événement
+                hit = analysis_events.find_by_detection_id(db, q)
+                focus = hit.id if hit else None
         per_rule = analysis_events.by_rule(events) if rules else None
         if rules and rule_id is not None:
             events = [e for e in events if e["rule_id"] == rule_id]

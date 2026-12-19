@@ -52,6 +52,7 @@ def config_to_dict(config: Optional[GlobalConfig]) -> dict:
         "ollama_prompt_lang": (config.ollama_prompt_lang or 'fr') if config else 'fr',
         "site_lang": (config.site_lang or 'fr') if config else 'fr',
         "instance_name": (config.instance_name or '') if config else '',
+        "app_url": (config.app_url or '') if config else '',
         "discord_webhook_url": (config.discord_webhook_url or '') if config else '',
         "auto_delete_analyses": config.auto_delete_analyses if config else False,
         "auto_delete_retention_days": config.auto_delete_retention_days if config else 30,

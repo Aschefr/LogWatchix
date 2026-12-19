@@ -1,6 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     loadConfig();
     setupForm();
+    setupAppUrl();
     setupTests();
     setupOllamaModelSelect();
     aiSetup();
@@ -468,6 +469,8 @@ async function loadConfig() {
         if (discordEl) discordEl.value = config.discord_webhook_url || '';
         document.getElementById('monitor-log-lines').value = config.monitor_log_lines || 60;
         document.getElementById('instance-name').value = config.instance_name || '';
+        document.getElementById('app-url').value = config.app_url || '';
+        syncAppUrlSuggestion();
         document.getElementById('chat-system-prompt').value = config.chat_system_prompt || '';
         document.getElementById('chat-compression-mode').value = config.chat_compression_mode || '';
         document.getElementById('ollama-ctx').value = config.ollama_ctx || 32768;
@@ -592,6 +595,37 @@ async function setupOllamaModelSelect() {
         customInput.value = window.__desiredOllamaModel || 'llama3';
         setCustomVisible(true);
     }
+}
+
+/* Adresse de LogWatchix, pour le lien des notifications : vide, on propose celle de la page en cours */
+function normalizeAppUrl(input) {
+    if (!input) return undefined;
+    let url = input.value.trim().replace(/\/+$/, '');
+    if (url && !url.includes('://')) url = `http://${url}`;
+    input.value = url;
+    return url;
+}
+
+function syncAppUrlSuggestion() {
+    const input = document.getElementById('app-url');
+    const btn = document.getElementById('app-url-use');
+    if (!input || !btn) return;
+    btn.textContent = cfgT('config.app_url_use', 'Utiliser {url}', { url: location.origin });
+    btn.classList.toggle('hidden', !!input.value.trim());
+}
+
+function setupAppUrl() {
+    const input = document.getElementById('app-url');
+    const btn = document.getElementById('app-url-use');
+    if (!input || !btn) return;
+    input.addEventListener('input', syncAppUrlSuggestion);
+    btn.addEventListener('click', () => {
+        input.value = location.origin;
+        syncAppUrlSuggestion();
+        queueSave(input);
+        input.focus();
+    });
+    window.i18n?.onLanguageChange(syncAppUrlSuggestion);
 }
 
 function setupForm() {
@@ -809,6 +843,7 @@ async function saveConfig() {
         situation_ai: document.getElementById('situation-ai').checked,
         debug_mode: document.getElementById('debug-mode') ? document.getElementById('debug-mode').checked : false,
         instance_name: document.getElementById('instance-name') ? document.getElementById('instance-name').value : '',
+        app_url: normalizeAppUrl(document.getElementById('app-url')),
         auto_delete_analyses: document.getElementById('auto-delete-analyses') ? document.getElementById('auto-delete-analyses').checked : false,
         syslog_enabled: document.getElementById('syslog-enabled') ? document.getElementById('syslog-enabled').checked : false,
         syslog_forward_addr: document.getElementById('syslog-forward-addr') ? document.getElementById('syslog-forward-addr').value.trim() : '',

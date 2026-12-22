@@ -208,14 +208,19 @@ def _analysis_dict(a: Analysis, rule_name: str, recurrence: dict) -> dict:
     }
 
 
+# Au-delà, montrer un événement ancien demanderait de charger une trop longue page
+REACH_MAX = 300
+
+
 @router.get("/events")
 def get_events(limit: int = 20, offset: int = 0, rule_id: int | None = None, severity: str | None = None,
                unread: bool = False, open_only: bool = False, days: int | None = None, focus: int | None = None,
-               q: str | None = None, rules: bool = False):
+               q: str | None = None, rules: bool = False, reach: bool = False):
     """Analyses regroupées par événement : une ligne par événement, avec le nombre de répétitions.
 
     q : texte cherché dans les lignes et l'analyse. rules : renvoie aussi le nombre d'événements par règle (après la
-    recherche, avant le filtre de règle), pour les filtres rapides du tableau de bord."""
+    recherche, avant le filtre de règle), pour les filtres rapides du tableau de bord. reach : allonge la page jusqu'à
+    l'événement de focus, s'il est plus ancien (dans la limite de REACH_MAX)."""
     db = SessionLocal()
     try:
         events = analysis_events.summarize(db, rule_id=None if rules else rule_id, days=days, open_only=open_only)
@@ -231,6 +236,10 @@ def get_events(limit: int = 20, offset: int = 0, rule_id: int | None = None, sev
             events = [e for e in events if e["rule_id"] == rule_id]
         analysis_events.apply_focus(db, events, focus)
         selected = analysis_events.select(events, severity=severity, unread=unread)
+        if reach and focus is not None:
+            rank = next((i for i, e in enumerate(selected) if e["analysis_id"] == focus), None)
+            if rank is not None and rank < offset + REACH_MAX:
+                limit = max(limit, rank - offset + 1)
         page = selected[offset:offset + limit]
         by_id = {a.id: a for a in db.query(Analysis).filter(Analysis.id.in_([e["analysis_id"] for e in page])).all()}
         notes_of_rule = {}

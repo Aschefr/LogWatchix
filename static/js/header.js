@@ -325,6 +325,18 @@ function pageTitle() {
     return document.querySelector('.nav-links a.active')?.textContent.trim() || own;
 }
 
+/** Hauteur de l'en-tête fixe, pour tout ce qui se cale dessous (barres collantes, défilement vers une carte) : 0 quand
+    il défile avec la page. */
+function watchNavHeight() {
+    const nav = document.querySelector('.navbar');
+    if (!nav) return;
+    const set = () => document.documentElement.style.setProperty('--nav-h', `${getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0}px`);
+    set();
+    if (window.ResizeObserver) new ResizeObserver(set).observe(nav);
+    window.addEventListener('resize', set);
+}
+watchNavHeight();
+
 /** Après Retour, la page revient où on l'avait laissée, une fois son contenu chargé. */
 function restoreScroll(y) {
     let stop = false;

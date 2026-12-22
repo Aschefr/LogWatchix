@@ -2970,7 +2970,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .diag-grid { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 .diag-grid > .diag-card { max-width: 100%; }
 .diag-card > :not(.diag-card-head) { max-width: 56rem; }
-.cfg-jump { position: sticky; top: var(--cfg-sticky-top, 0px); z-index: 20; margin: -0.5rem 0 -0.25rem; padding: 0.5rem 0; background: var(--bg-primary); }
+.cfg-jump { position: sticky; top: var(--nav-h, 0px); z-index: 20; margin: -0.5rem 0 -0.25rem; padding: 0.5rem 0; background: var(--bg-primary); }
 .cfg-jump-row { display: flex; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; padding: 0.3rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 0.6rem; transition: box-shadow 150ms ease-out; }
 .cfg-jump-row::-webkit-scrollbar { display: none; }
 .cfg-jump.stuck .cfg-jump-row { box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18); }
@@ -2982,7 +2982,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .cfg-jump-dot { display: inline-block; width: 0.4rem; height: 0.4rem; margin-left: 0.4rem; border-radius: 50%; vertical-align: 0.1em; border: 1.5px solid currentColor; opacity: 0.6; box-sizing: border-box; }
 .cfg-jump-dot[hidden] { display: none; }
 .cfg-jump-dot--on { background: var(--success); border-color: var(--success); opacity: 1; }
-.cfg-jump-target { scroll-margin-top: calc(var(--cfg-sticky-top, 0px) + 3.75rem); }
+.cfg-jump-target { scroll-margin-top: calc(var(--nav-h, 0px) + 3.75rem); }
 .diag-card { border: 1px solid var(--border); border-radius: 0.75rem; padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
 .diag-card-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
 .diag-card-head h3 { margin: 0; font-size: 1rem; }
@@ -3132,6 +3132,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .rf-detected-item[disabled] { opacity: 0.55; cursor: default; }
 .btn.is-flagged { border-color: var(--warning); color: var(--warning); }
 .btn-icon.card-flag-btn.is-flagged { border-color: var(--warning); color: var(--warning); }
+.btn-icon.card-resolve-btn:hover { border-color: var(--success); color: var(--success); }
 .btn-icon.card-read-btn:hover { border-color: var(--accent); color: var(--accent); }
 .analysis-actions { flex-wrap: wrap; justify-content: flex-end; }
 .history-mark-all { white-space: nowrap; }
@@ -3263,11 +3264,18 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .dash-activity strong { color: var(--text-primary); font-weight: 500; }
 .dash-activity code { padding: 0 0.25rem; border-radius: 3px; background: var(--bg-secondary); color: var(--text-primary); font-size: 0.78rem; }
 .dash-ollama { display: flex; align-items: baseline; gap: 0.55rem; margin: 0; }
-.dash-history-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.75rem; }
+/* Titre et filtres restent sous l'en-tête pendant qu'on parcourt la liste ; une carte ouverte s'arrête juste dessous */
+.dash-history-top { position: sticky; top: var(--nav-h, 0px); z-index: 20; margin: 0 -0.5rem 0.35rem; padding: 0.6rem 0.5rem 0.5rem; background: var(--bg-primary); }
+.analysis-card { scroll-margin-top: calc(var(--nav-h, 0px) + 0.75rem); }
+.dash .analysis-card { scroll-margin-top: calc(var(--nav-h, 0px) + var(--dash-top-h, 0px) + 0.5rem); }
+#dash-history { scroll-margin-top: var(--nav-h, 0px); }
+#dash-history-list { transition: opacity 0.15s ease-out; }
+#dash-history-list.is-loading { opacity: 0.5; }
+.dash-history-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.5rem; }
 .dash-history-head .dash-heading { margin: 0; }
 /* Une barre d'outils sobre : la gravité d'abord, puis la recherche qui prend la place libre et la règle. Quand la
    largeur manque, recherche et règle passent ensemble à la ligne et la remplissent : rien n'y reste isolé. */
-.dash-history-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.85rem; }
+.dash-history-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .dash-history-find { display: flex; flex: 1 1 25rem; gap: 0.5rem; min-width: 0; }
 .dash-search { position: relative; display: flex; align-items: center; flex: 1 1 13rem; min-width: 0; }
 .dash-search svg { position: absolute; left: 0.65rem; color: var(--text-secondary); pointer-events: none; }
@@ -3301,6 +3309,10 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
     .dash-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 0.75rem; }
     .dash-row-main { grid-column: 1 / -1; grid-row: 2; }
     .dash-row-text { white-space: normal; }
+    /* Sur un téléphone, seuls les filtres restent en haut : titre, recherche et règle prendraient la moitié de l'écran */
+    .dash-history-top, .dash-history-bar { display: contents; }
+    .dash-history-bar .rp-seg { position: sticky; top: var(--nav-h, 0px); z-index: 20; background: linear-gradient(var(--bg-card), var(--bg-card)), var(--bg-primary); }
+    .dash-history-find { margin: 0.6rem 0 0.75rem; }
     .dash-history-bar .rp-seg { width: 100%; }
     .dash-history-bar .rp-seg button { flex: 1 1 auto; }  /* deux rangées pleines plutôt qu'une rangée et un reste */
     .dash-history-find { flex-wrap: wrap; }

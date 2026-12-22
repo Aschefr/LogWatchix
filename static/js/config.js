@@ -72,10 +72,6 @@ function setupTabs() {
 function setupSectionBars() {
     const navbar = document.querySelector('.navbar');
     const stickyTop = () => (navbar && getComputedStyle(navbar).position === 'sticky' ? navbar.offsetHeight : 0);
-    const setTop = () => document.documentElement.style.setProperty('--cfg-sticky-top', `${stickyTop()}px`);
-    setTop();
-    if (navbar && window.ResizeObserver) new ResizeObserver(setTop).observe(navbar);
-    window.addEventListener('resize', setTop);
 
     const bars = [];
     Object.values(CFG_TABS).forEach(panelId => {

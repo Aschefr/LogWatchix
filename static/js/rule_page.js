@@ -600,7 +600,7 @@ function setupAnalysesToolbar() {
 
 function analysesUrl(offset, limit) {
     let url = `/api/dashboard/events?rule_id=${RP.id}&limit=${limit}&offset=${offset}`;
-    if (RP.focusAnalysisId) url += `&focus=${RP.focusAnalysisId}`;
+    if (RP.focusAnalysisId) url += `&focus=${RP.focusAnalysisId}&reach=true`;
     if (RP.an.period) url += `&days=${RP.an.period}`;
     if (RP.an.openOnly) url += '&open_only=true';
     if (RP.an.filter === 'unread') url += '&unread=true';
@@ -653,7 +653,7 @@ async function loadAnalyses(reset) {
                 document.getElementById('an-open-only').checked = false;
                 return loadAnalyses(true);
             }
-            if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); markAnalysisAsViewed(focusId); }
+            if (card) { revealCard(card); markAnalysisAsViewed(focusId); }
             RP.focusAnalysisId = null;
         }
     } catch (e) {
@@ -675,6 +675,8 @@ async function pollAnalyses() {
         if (changed) loadHeader();
     } catch (_) { /* transient */ }
 }
+
+document.addEventListener('incident-resolved', () => { if (RP.id) { pollAnalyses(); loadHeader(); } });
 
 document.addEventListener('events-changed', () => { if (RP.id) { loadAnalyses(true); loadHeader(); } });
 

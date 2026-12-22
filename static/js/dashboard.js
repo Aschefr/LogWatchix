@@ -18,7 +18,7 @@ const DASH_ICONS = {
 
 const DASH = {
     watch: null, ollama: null, failed: false, updatedAt: null,
-    filter: 'all', loaded: 0, hasMore: false, historyReady: false, historyFailed: false, historyRequest: 0,
+    filter: 'all', loaded: 0, hasMore: false, historyReady: false, historyFailed: false, historyRequest: 0, historyStale: false, focus: null,
     seenAttention: new Set(), attentionReady: false,
     q: '', rule: null, ruleName: '', historyCounts: null, historyRules: null,
     timeline: null, timelineHours: savedTimelineHours(), timelineRequest: 0, timelineIndex: null,
@@ -68,6 +68,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
     document.addEventListener('analysis-viewed', refresh);
     document.addEventListener('events-changed', refresh);
+    document.addEventListener('incident-resolved', refresh);
+    watchHistoryTop();
     setupChartTip();
     setupTimeline();
     let shownLang = null;
@@ -243,10 +245,10 @@ function renderSituation() {
 
 // ─── À traiter ──────────────────────────────────────────────────────────────
 
-function attentionRow(key, tag, name, text, when, href) {
+function attentionRow(key, tag, name, text, when, href, analysisId) {
     const fresh = DASH.attentionReady && !DASH.seenAttention.has(key);
     DASH.seenAttention.add(key);
-    return `<a class="dash-row${fresh ? ' dash-new' : ''}" href="${href}">
+    return `<a class="dash-row${fresh ? ' dash-new' : ''}" href="${href}"${analysisId ? ` onclick="return openInHistory(event, ${analysisId})"` : ''}>
         ${tag}
         <span class="dash-row-main"><strong>${escapeHtml(name)}</strong><span class="dash-row-text">${escapeHtml(text)}</span></span>
         <span class="dash-row-when">${escapeHtml(when)}</span>
@@ -263,7 +265,7 @@ function renderAttention() {
         const extra = x.open_count > 1 ? ` · ${dT('dashboard.open_count', '{n} analyses ouvertes', { n: x.open_count })}` : '';
         const when = (x.since ? dT('rules.since', 'depuis {d}', { d: dSince(x.since) }) : '') + extra;
         const href = analysis ? `/rules/${x.rule_id}?analysis=${analysis.id}#analyses` : `/rules/${x.rule_id}`;
-        rows.push(attentionRow(`alert-${x.rule_id}-${analysis ? analysis.id : ''}`, `<span class="severity-badge ${escapeHtml(severity)}">${escapeHtml(severity)}</span>`, x.rule_name, text, when, href));
+        rows.push(attentionRow(`alert-${x.rule_id}-${analysis ? analysis.id : ''}`, `<span class="severity-badge ${escapeHtml(severity)}">${escapeHtml(severity)}</span>`, x.rule_name, text, when, href, analysis?.id));
     });
     a.pilot_errors.forEach(x => rows.push(attentionRow(`pilot-${x.rule_id}`, `<span class="dash-tag">${escapeHtml(dT('dashboard.tag_pilot', 'Pilote'))}</span>`, x.rule_name,
         dT('dashboard.pilot_error_text', 'La mise en place a échoué. L’autopilote réessaiera automatiquement.'), '', `/rules/${x.rule_id}`)));
@@ -674,6 +676,7 @@ function renderRuleSelect() {
 }
 
 function setHistoryRule(value) {
+    DASH.focus = null;
     DASH.rule = value ? Number(value) : null;
     DASH.ruleName = (DASH.historyRules || []).find(r => r.rule_id === DASH.rule)?.rule_name || '';
     renderRuleSelect();
@@ -686,6 +689,7 @@ function onHistorySearch(value) {
     _historySearchTimer = setTimeout(() => {
         if (DASH.q === value.trim()) return;
         DASH.q = value.trim();
+        DASH.focus = null;
         resetHistory();
     }, 300);
 }
@@ -693,15 +697,64 @@ function onHistorySearch(value) {
 function setHistoryFilter(id) {
     if (DASH.filter === id) return;
     DASH.filter = id;
+    DASH.focus = null;
     if (DASH.watch) renderFilters();
     resetHistory();
 }
 
+/** Autre filtre, autre recherche : l'ancienne liste reste, estompée, jusqu'à l'arrivée de la nouvelle, et la section garde
+    de quoi remplir l'écran si la nouvelle est plus courte. Sans ça la page rétrécit et remonte sous les yeux. */
 function resetHistory() {
-    document.getElementById('dash-history-list').innerHTML = '';
-    DASH.loaded = 0;
+    const section = document.getElementById('dash-history'), nav = navHeight();
+    // Sur un téléphone le titre défile et seuls les filtres restent : sa hauteur s'ajoute
+    const title = document.getElementById('dash-history-top').offsetHeight ? 0 : document.querySelector('.dash-history-head').offsetHeight + 16;
+    section.style.minHeight = `${Math.max(0, window.innerHeight - Math.max(section.getBoundingClientRect().top, nav) + title)}px`;
+    document.getElementById('dash-history-list').classList.add('is-loading');
+    DASH.historyStale = true;
     DASH.historyReady = false;
-    loadHistory();
+    return loadHistory();
+}
+
+function navHeight() {
+    return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 0;
+}
+
+/** Hauteur de ce qui reste collé en haut de l'historique : toute la barre, ou les seuls filtres sur un téléphone. */
+function watchHistoryTop() {
+    const top = document.getElementById('dash-history-top'), filters = document.getElementById('dash-filters');
+    const set = () => document.documentElement.style.setProperty('--dash-top-h', `${top.offsetHeight || filters.offsetHeight + 6}px`);
+    set();
+    if (window.ResizeObserver) { const o = new ResizeObserver(set); o.observe(top); o.observe(filters); }
+}
+
+/** Une alerte à traiter s'ouvre dans l'historique, plus bas sur la même page. Un clic du milieu ou avec Ctrl garde le lien
+    vers la règle, qui sert aussi de secours si l'alerte est trop ancienne pour la liste. */
+function openInHistory(event, analysisId) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.button) return true;
+    event.preventDefault();
+    showInHistory(analysisId, event.currentTarget.href);
+    return false;
+}
+
+async function showInHistory(analysisId, fallback) {
+    const cardOf = () => document.getElementById(`analysis-card-${analysisId}`);
+    if (!cardOf() || DASH.historyStale) {
+        Object.assign(DASH, { filter: 'all', q: '', rule: null, ruleName: '', focus: analysisId });
+        clearTimeout(_historySearchTimer);
+        document.getElementById('dash-search').value = '';
+        renderFilters();
+        await resetHistory();
+        // Un rafraîchissement parti entre-temps a pris la suite : on attend sa réponse
+        for (let i = 0; i < 100 && DASH.historyStale && !DASH.historyFailed; i++) await new Promise(r => setTimeout(r, 100));
+    }
+    const card = cardOf();
+    if (!card) {
+        if (DASH.focus === analysisId) location.href = fallback;
+        return;
+    }
+    setAnalysisCardOpen(card, true);
+    revealCard(card);
+    card.querySelector('.collapse-toggle')?.focus({ preventScroll: true });
 }
 
 async function loadHistory(more = false) {
@@ -709,13 +762,18 @@ async function loadHistory(more = false) {
     const limit = more ? DASH.loaded + DASH_PAGE_SIZE : Math.max(DASH.loaded, DASH_PAGE_SIZE);
     let url = `/api/dashboard/events?limit=${limit}&offset=0&rules=true`;
     if (DASH.rule != null) url += `&rule_id=${DASH.rule}`;
+    if (DASH.focus) url += `&focus=${DASH.focus}&reach=true`;
     if (DASH.q) url += `&q=${encodeURIComponent(DASH.q)}`;
     if (DASH.filter === 'unread') url += '&unread=true';
     else if (DASH.filter !== 'all') url += `&severity=${DASH.filter}`;
     try {
         const res = await apiFetch(url);
         if (request !== DASH.historyRequest) return;
-        reconcileEvents(document.getElementById('dash-history-list'), res.events, { showRuleName: true, freshClass: DASH.historyReady ? 'dash-new' : null });
+        const list = document.getElementById('dash-history-list');
+        if (DASH.historyStale) list.replaceChildren();
+        DASH.historyStale = false;
+        list.classList.remove('is-loading');
+        reconcileEvents(list, res.events, { showRuleName: true, freshClass: DASH.historyReady ? 'dash-new' : null });
         DASH.loaded = res.events.length;
         DASH.hasMore = res.has_more;
         DASH.historyCounts = res.counts;
@@ -727,6 +785,7 @@ async function loadHistory(more = false) {
         if (request !== DASH.historyRequest) return;
         console.error('Dashboard history:', error);
         DASH.historyFailed = true;
+        if (DASH.historyStale) document.getElementById('dash-history-list').replaceChildren();  // elle ne répond pas au filtre choisi
     }
     renderHistoryState();
 }

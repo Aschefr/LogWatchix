@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.24.0] - 2026-12-22
+
+### Added
+- **Mark as resolved from the history**: an alert whose incident is still open has a "Mark as resolved" button in its quick actions, without opening it. The page no longer reloads after closing an incident.
+
+### Changed
+- **Dashboard**: an alert under "Needs attention" opens in the history of the same page instead of leaving for its rule. The history title, filters and search stay visible while scrolling (filters only on a phone).
+
+### Fixed
+- **The page jumped when changing the history filter**: it keeps its position.
+- **An alert opened from a notification, an ID or a link had its top hidden behind the header**, or was pushed away while the page finished loading. An alert too old for the first page of its rule is now shown too.
+
 ## [1.23.2] - 2026-12-22
 
 ### Changed

@@ -501,12 +501,49 @@ async function loadOpenCveSheets() {
     }
 }
 
+function canResolve(a, ev) {
+    return !!(ev && ev.rule_in_alert && !a.resolution_status);
+}
+
+/** The incident is over: nothing left to close on this card. */
+function hideResolve(card) {
+    card.querySelectorAll('.card-resolve-btn, .ac-open').forEach(el => el.remove());
+}
+
+/** Shows an alert from its top, under the fixed header. What loads above it afterwards (notes, header, charts) would push
+    it away: it is put back in place for a moment, until the user scrolls. */
+function revealCard(card, smooth = true) {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    let observer = null, timer = 0;
+    const stop = () => {
+        observer?.disconnect();
+        clearTimeout(timer);
+        events.forEach(e => window.removeEventListener(e, stop));
+    };
+    card.scrollIntoView({ behavior: smooth && !reduce ? 'smooth' : 'auto', block: 'start' });
+    if (!window.ResizeObserver) return;
+    events.forEach(e => window.addEventListener(e, stop, { passive: true }));
+    let first = true;
+    observer = new ResizeObserver(() => {
+        if (first) { first = false; return; }  // appel fait à l'inscription, sans changement
+        if (card.isConnected) card.scrollIntoView({ behavior: 'auto', block: 'start' });
+    });
+    observer.observe(document.body);
+    timer = setTimeout(stop, 3000);
+}
+
 /** Closes the rule's open incident, as on its overview tab. */
 function resolveIncidentFromCard(ruleId, btn) {
     showInlineConfirm(btn, _cardT('rule.resolve_confirm', 'Clore l’incident en cours ?'), async () => {
         try {
             await apiFetch(`/api/monitor/rules/${ruleId}/resolve`, { method: 'POST' });
-            window.location.reload();
+            document.querySelectorAll(`.analysis-card[data-event^="${ruleId}-"]`).forEach(card => {
+                hideResolve(card);
+                // Redessinée au prochain chargement même ouverte (badge, encadré du retour à la normale), sauf note en cours
+                if (!card.querySelector('.event-note-form')) card.dataset.stale = '1';
+            });
+            document.dispatchEvent(new CustomEvent('incident-resolved', { detail: { ruleId } }));
         } catch (e) {
             alert(`${_cardT('common.error', 'Erreur')}: ${e.message}`);
         }
@@ -555,6 +592,11 @@ function renderAnalysisCard(a, opts = {}) {
     const readBtn = isUnread ? `
         <button type="button" class="btn-icon card-read-btn" onclick="event.stopPropagation(); markCardRead(${a.id}, this)" title="${escapeHtml(_t('common.mark_read', 'Marquer comme lu'))}" aria-label="${escapeHtml(_t('common.mark_read', 'Marquer comme lu'))}">
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="${CARD_ICONS.read}" /></svg>
+        </button>` : '';
+    const resolveLabel = escapeHtml(_t('rule.resolve', 'Marquer comme résolu'));
+    const resolveBtn = canResolve(a, ev) ? `
+        <button type="button" class="btn-icon card-resolve-btn" onclick="event.stopPropagation(); resolveIncidentFromCard(${a.rule_id}, this)" title="${resolveLabel}" aria-label="${resolveLabel}">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="${CARD_ICONS.resolve}" /></svg>
         </button>` : '';
     const flagBtn = a.rule_id ? irrelevantIconHtml(a.id, flagged) : '';
     const noteBtn = ev ? `
@@ -669,6 +711,7 @@ function renderAnalysisCard(a, opts = {}) {
             <div class="ac-dock">
                 <span class="ac-dock-hint" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                 <div class="analysis-actions">
+                    ${resolveBtn}
                     ${readBtn}
                     ${flagBtn}
                     ${noteBtn}
@@ -701,7 +744,7 @@ function renderAnalysisCard(a, opts = {}) {
                     ${ev ? `<button type="button" class="btn btn-secondary btn-sm" data-note-open onclick="event.stopPropagation(); openNoteForm(this)">📝 ${_t('common.note_add', 'Ajouter une note')}</button>` : ''}
                     ${a.rule_id ? `<button class="btn btn-secondary btn-sm${flagged ? ' is-flagged' : ''}" data-irrelevant onclick="event.stopPropagation(); toggleIrrelevant(${a.id}, this)" aria-pressed="${flagged}"
                         title="${escapeHtml(irrelevantHelp(flagged))}">👎 ${flagged ? _t('common.irrelevant_done', 'Signalée pas pertinente') : _t('common.irrelevant', 'Pas pertinente')}</button>` : ''}
-                    ${ev && ev.rule_in_alert && !a.resolution_status ? `<button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); resolveIncidentFromCard(${a.rule_id}, this)">${_t('rule.resolve', 'Marquer comme résolu')}</button>` : ''}
+                    ${canResolve(a, ev) ? `<button type="button" class="btn btn-secondary btn-sm card-resolve-btn" onclick="event.stopPropagation(); resolveIncidentFromCard(${a.rule_id}, this)">${resolveLabel}</button>` : ''}
                     ${a.rule_id && !opts.hideRuleLink ? `<a class="btn btn-secondary btn-sm" onclick="event.stopPropagation()" href="/rules/${a.rule_id}?analysis=${a.id}#analyses">🔍 ${_t('common.view_rule', 'Voir dans la règle')}</a>` : ''}
                 </div>
                 <button class="btn btn-primary btn-sm" onclick="event.stopPropagation(); openChat(${a.id})">💬 ${_t('common.deepen', 'Deepen')}</button>
@@ -846,11 +889,12 @@ function reconcileEvents(list, events, opts = {}) {
             el = renderEventCard(ev, cardOpts);
             if (freshClass) el.classList.add(freshClass);
         } else if (el.dataset.signature !== eventCardSignature(ev)) {
-            if (reading(el)) {
+            if (reading(el) && !el.dataset.stale) {
                 const badge = el.querySelector('.event-count');
                 if (badge) badge.textContent = `× ${ev.count}`;
+                if (!canResolve(ev.analysis, ev)) hideResolve(el);
             } else {
-                const fresh = renderEventCard(ev, cardOpts);
+                const fresh = renderEventCard(ev, { ...cardOpts, collapsed: el.classList.contains('collapsed') });
                 if (el === cursor) cursor = fresh;
                 el.replaceWith(fresh);
                 el = fresh;
@@ -862,6 +906,7 @@ function reconcileEvents(list, events, opts = {}) {
 }
 
 const CARD_ICONS = {
+    resolve: 'M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2M12 4A8 8 0 1 1 12 20A8 8 0 1 1 12 4M16.6 7.6L10 14.2L7.4 11.6L6 13L10 17L18 9Z',
     read: 'M0.41,13.41L6,19L7.41,17.58L1.83,12M22.24,5.58L11.66,16.17L7.5,12L6.07,13.41L11.66,19L23.66,7M18,7L16.59,5.58L10.24,11.93L11.66,13.34L18,7Z',
     irrelevant: 'M19,15V3H23V15H19M15,3A2,2 0 0,1 17,5V15C17,15.55 16.78,16.05 16.41,16.41L9.83,23L8.77,21.94C8.5,21.67 8.33,21.3 8.33,20.88L8.36,20.57L9.31,16H3C1.89,16 1,15.1 1,14V12C1,11.74 1.05,11.5 1.14,11.27L4.16,4.22C4.46,3.5 5.17,3 6,3H15M15,5H5.97L3,12V14H11.78L10.65,19.32L15,14.97V5Z',
     irrelevantOn: 'M19,15H23V3H19M15,3H6C5.17,3 4.46,3.5 4.16,4.22L1.14,11.27C1.05,11.5 1,11.74 1,12V14A2,2 0 0,0 3,16H9.31L8.36,20.57C8.34,20.67 8.33,20.77 8.33,20.88C8.33,21.3 8.5,21.67 8.77,21.94L9.83,23L16.41,16.41C16.78,16.05 17,15.55 17,15V5C17,3.89 16.1,3 15,3Z',

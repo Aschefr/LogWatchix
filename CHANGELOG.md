@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.23.2] - 2026-12-22
 
 ### Changed
 - **Less memory used**: the dashboard and rule pages loaded every alert in full, AI texts included, just to count them, and the memory stayed reserved afterwards. They now read only what they need, and unused memory is given back to the system every 5 minutes.

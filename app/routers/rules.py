@@ -9,7 +9,7 @@ import os
 
 from app.utils.protected_paths import PROTECTED_DETAIL, is_protected
 from app.database import SessionLocal
-from app.models import (Rule, Analysis, GlobalConfig, ResolutionVerdict, KeywordChange, KeywordTemplate, EventNote, MetaAnalysisConfig,
+from app.models import (light_analysis, Rule, Analysis, GlobalConfig, ResolutionVerdict, KeywordChange, KeywordTemplate, EventNote, MetaAnalysisConfig,
                         KeywordLearningSession)
 from app.services import autopilot as ap
 from app.services import keyword_tuning as kt
@@ -202,7 +202,7 @@ def rules_overview():
         now = datetime.utcnow()
         rules = db.query(Rule).all()
         since30 = now - timedelta(days=30)
-        recent = db.query(Analysis).filter(Analysis.analyzed_at >= since30).all()
+        recent = db.query(Analysis).options(light_analysis()).filter(Analysis.analyzed_at >= since30).all()
         by_rule = {}
         for a in recent:
             by_rule.setdefault(a.rule_id, []).append(a)
@@ -590,9 +590,9 @@ def rule_summary(rule_id: int):
         if not rule:
             raise HTTPException(status_code=404, detail="rule_not_found")
         now = datetime.utcnow()
-        analyses = db.query(Analysis).filter(Analysis.rule_id == rule_id,
+        analyses = db.query(Analysis).options(light_analysis(lines=True)).filter(Analysis.rule_id == rule_id,
                                              Analysis.analyzed_at >= now - timedelta(days=30)).all()
-        open_analyses = sorted((a for a in db.query(Analysis).filter(Analysis.rule_id == rule_id,
+        open_analyses = sorted((a for a in db.query(Analysis).options(light_analysis()).filter(Analysis.rule_id == rule_id,
                                                                     Analysis.resolution_status == None).all()
                                 if a.analyzed_at), key=lambda a: a.analyzed_at)
         incident = _snapshot(rule)

@@ -85,6 +85,7 @@ def get_app_version():
 
 APP_VERSION = get_app_version()
 
+from app.utils import memory
 from app.database import init_db
 from app.routers import rules, config, dashboard
 from app.routers import files as files_router
@@ -295,6 +296,7 @@ async def lifespan(app: FastAPI):
     asyncio.create_task(_cleanup_tasks())
     asyncio.create_task(_run_meta_analyses_loop())
     asyncio.create_task(_slim_repeats_loop())
+    asyncio.create_task(memory.run_forever())
     asyncio.create_task(_daily_update_check())
     asyncio.create_task(_inactivity_checker())
     asyncio.create_task(_resolution_checker())

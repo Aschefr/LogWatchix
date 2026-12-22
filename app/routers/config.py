@@ -693,6 +693,7 @@ def export_config(with_history: bool = False):
         from app.models import DiagnosticLink
         from app.models import Rule, MetaAnalysisConfig, Analysis, ResolutionVerdict, ChatConversation, ChatMessage, ChatCompression, MetaAnalysisResult, KeywordLearningSession, EventNote
         from datetime import datetime
+        from sqlalchemy.orm import undefer
         
         def to_dict(obj):
             if not obj: return {}
@@ -728,7 +729,7 @@ def export_config(with_history: bool = False):
 
         if with_history:
             data["history"] = {
-                "analyses": [to_dict(a) for a in db.query(Analysis).all()],
+                "analyses": [to_dict(a) for a in db.query(Analysis).options(undefer("*")).all()],
                 "resolution_verdicts": [to_dict(rv) for rv in db.query(ResolutionVerdict).all()],
                 "chat_conversations": [to_dict(cc) for cc in db.query(ChatConversation).all()],
                 "chat_messages": [to_dict(cm) for cm in db.query(ChatMessage).all()],

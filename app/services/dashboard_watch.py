@@ -11,7 +11,7 @@ from typing import Optional
 
 from sqlalchemy import func
 
-from app.models import Analysis, KeywordChange, Rule
+from app.models import light_analysis, Analysis, KeywordChange, Rule
 from app.services import connected_sources
 from app.services import monitoring
 from app.services import analysis_events
@@ -121,7 +121,7 @@ def build(db) -> dict:
     enabled = [r for r in rules if r.enabled]
     ids = [r.id for r in rules]
     # Comme la liste des analyses, on ne compte que celles des règles existantes
-    analyses = db.query(Analysis).filter(Analysis.analyzed_at >= now - timedelta(days=30), Analysis.rule_id.in_(ids)).all()
+    analyses = db.query(Analysis).options(light_analysis()).filter(Analysis.analyzed_at >= now - timedelta(days=30), Analysis.rule_id.in_(ids)).all()
     last_analysis = db.query(func.max(Analysis.analyzed_at)).filter(Analysis.rule_id.in_(ids)).scalar()
     return {
         "rules": {

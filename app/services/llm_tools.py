@@ -17,7 +17,7 @@ from sqlalchemy import desc
 
 from app import logger
 from app.database import SessionLocal
-from app.models import (Analysis, ChatAction, ChatConversation, ChatMessage, GlobalConfig, MetaAnalysisConfig,
+from app.models import (light_analysis, Analysis, ChatAction, ChatConversation, ChatMessage, GlobalConfig, MetaAnalysisConfig,
                         MetaAnalysisResult, ResolutionVerdict, Rule)
 from app.services import attack_summary, cve_lookup, log_source, web_search
 from app.services import diagnostics as diag
@@ -302,7 +302,7 @@ def get_analysis(db, analysis_id=None, detection_id=None, **_):
 def get_rule_stats(db, rule_id, days=7, **_):
     rule = _rule(db, rule_id)
     d = _clip(days, 1, 30, 7)
-    rows = db.query(Analysis).filter(Analysis.rule_id == rule.id,
+    rows = db.query(Analysis).options(light_analysis(lines=True)).filter(Analysis.rule_id == rule.id,
                                      Analysis.analyzed_at >= datetime.utcnow() - timedelta(days=d)).all()
     if not rows:
         return f"Aucune alerte sur #{rule.id} {rule.name} ces {d} derniers jours."
@@ -823,7 +823,7 @@ def _exclusion_targets(db, rule: Rule, conversation_id) -> tuple:
     if analysis and analysis.rule_id == rule.id:
         return analysis_lines(analysis), "de l'alerte de cette conversation"
     since = datetime.utcnow() - timedelta(days=30)
-    rows = db.query(Analysis).filter(Analysis.rule_id == rule.id, Analysis.analyzed_at >= since).all()
+    rows = db.query(Analysis).options(light_analysis(lines=True)).filter(Analysis.rule_id == rule.id, Analysis.analyzed_at >= since).all()
     return [l for a in rows for l in analysis_lines(a)], f"des alertes de la règle #{rule.id} sur 30 jours"
 
 

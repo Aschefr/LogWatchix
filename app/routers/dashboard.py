@@ -130,7 +130,7 @@ def get_stats():
         info_count = db.query(Analysis).filter(Analysis.severity == "info").count()
 
         # MTTR Calculation (MON-18)
-        resolved_analyses = db.query(Analysis).filter(
+        resolved_analyses = db.query(Analysis.analyzed_at, Analysis.resolved_at).filter(
             Analysis.resolution_status == "resolved",
             Analysis.resolved_at != None,
             Analysis.exclude_from_mttr != True

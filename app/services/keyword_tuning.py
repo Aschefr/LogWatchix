@@ -26,7 +26,7 @@ from typing import Dict, List, Optional
 
 from app import logger
 from app.database import SessionLocal
-from app.models import Analysis, GlobalConfig, KeywordChange, KeywordTemplate, Rule
+from app.models import light_analysis, Analysis, GlobalConfig, KeywordChange, KeywordTemplate, Rule
 from app.services.alert_analysis import messages_to_text, render_notes
 from app.services.app_config import config_to_dict, llm_options
 from app.services.log_guard import addresses_the_ai, fence
@@ -548,7 +548,7 @@ def prune_candidates(db, rule: Rule, now: Optional[datetime] = None) -> List[dic
     keywords = [k for k in rule.get_keywords() if k.lower() in added]
     if not keywords or len(rule.get_keywords()) <= 1:
         return []
-    rows = db.query(Analysis).filter(Analysis.rule_id == rule.id,
+    rows = db.query(Analysis).options(light_analysis(lines=True)).filter(Analysis.rule_id == rule.id,
                                      Analysis.analyzed_at >= now - timedelta(days=PRUNE_DAYS)).all()
     out = []
     for kw in keywords:
@@ -597,7 +597,7 @@ def _analysis_lines(a: Analysis) -> List[str]:
 def alert_stats(db, rule: Rule, days: int = 30) -> dict:
     """Par mot-clé : alertes, sévérités, signalements, lignes déclenchées regroupées par modèle."""
     since = datetime.utcnow() - timedelta(days=days)
-    rows = db.query(Analysis).filter(Analysis.rule_id == rule.id, Analysis.analyzed_at >= since).all()
+    rows = db.query(Analysis).options(light_analysis(lines=True)).filter(Analysis.rule_id == rule.id, Analysis.analyzed_at >= since).all()
     stats = defaultdict(lambda: {"alerts": 0, "severities": Counter(), "irrelevant": [], "lines": {},
                                  "important_lines": [], "important": 0, "last_at": None})
     for a in rows:
@@ -810,7 +810,7 @@ def record_change(db, rule: Rule, kind: str, action: str, value: str, origin: st
 def flagged_lines(db, rule: Rule, days: int = FLAGGED_DAYS) -> List[str]:
     """Lignes des alertes signalées pas pertinentes depuis 30 jours (en minuscules)."""
     since = datetime.utcnow() - timedelta(days=days)
-    rows = db.query(Analysis).filter(Analysis.rule_id == rule.id, Analysis.feedback == "irrelevant",
+    rows = db.query(Analysis).options(light_analysis(lines=True)).filter(Analysis.rule_id == rule.id, Analysis.feedback == "irrelevant",
                                      Analysis.analyzed_at >= since).all()
     return [l.lower() for a in rows for l in _analysis_lines(a)]
 

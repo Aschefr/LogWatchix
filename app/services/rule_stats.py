@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 from typing import Dict, List, Optional
 
 from app.services.log_source import parse_connected
-from app.models import Analysis, ResolutionVerdict, Rule
+from app.models import light_analysis, Analysis, ResolutionVerdict, Rule
 from app.services.alert_analysis import analysis_lines, short_summary
 from app.utils.log_utils import line_signature
 
@@ -80,7 +80,7 @@ def recurrence_counts(db, analyses: List[Analysis], days: int = 7) -> Dict[int, 
     for rule_id, items in by_rule.items():
         lo = min(a.analyzed_at for a in items) - timedelta(days=days)
         hi = max(a.analyzed_at for a in items)
-        pool = db.query(Analysis).filter(Analysis.rule_id == rule_id, Analysis.analyzed_at >= lo,
+        pool = db.query(Analysis).options(light_analysis(lines=True)).filter(Analysis.rule_id == rule_id, Analysis.analyzed_at >= lo,
                                          Analysis.analyzed_at <= hi).all()
         sigs = {p.id: {line_signature(l) for l in analysis_lines(p)} for p in pool}
         for a in items:

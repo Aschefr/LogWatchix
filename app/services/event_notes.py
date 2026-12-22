@@ -9,7 +9,7 @@ import json
 from datetime import datetime
 from typing import List, Optional
 
-from app.models import Analysis, EventNote
+from app.models import light_analysis, Analysis, EventNote
 from app.services.alert_analysis import analysis_lines
 from app.services.analysis_events import event_signatures, key_of
 from app.services.rule_stats import iso
@@ -82,7 +82,7 @@ def for_analysis(db, analysis: Analysis, limit: Optional[int] = PROMPT_NOTES) ->
 def reach(db, analysis: Analysis) -> dict:
     """Combien d'alertes de la règle une note posée sur cette analyse concernerait aujourd'hui."""
     signatures = event_signatures(analysis_lines(analysis))
-    rows = db.query(Analysis).filter(Analysis.rule_id == analysis.rule_id).all()
+    rows = db.query(Analysis).options(light_analysis(lines=True)).filter(Analysis.rule_id == analysis.rule_id).all()
     return {"similar": sum(1 for a in rows if signatures & event_signatures(analysis_lines(a))), "total": len(rows)}
 
 

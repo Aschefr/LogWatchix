@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Integer, String, Boolean, Float, DateTime, Text, ForeignKey
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import deferred, load_only, relationship
 from sqlalchemy.sql import func
 from datetime import datetime
 import json as _json
@@ -236,12 +236,13 @@ class Analysis(Base):
     triggered_line = Column(Text, nullable=False)
     triggered_lines_json = Column(Text, nullable=True)  # {"total", "window_s", "lines": [brutes]} pour les envois groupés
     matched_keywords_json = Column(Text, default="[]")  # mots-cles ayant declenche la regle
-    context_before_json = Column(Text, default="[]")
-    context_after_json = Column(Text, default="[]")
+    # Textes longs, lus une alerte à la fois : chargés seulement quand on y accède, jamais avec une liste
+    context_before_json = deferred(Column(Text, default="[]"), group="detail")
+    context_after_json = deferred(Column(Text, default="[]"), group="detail")
     ollama_response = Column(Text)
     summary = Column(Text, nullable=True)        # Résumé court (sortie structurée) — notifications, méta-analyse
     analysis_json = Column(Text, nullable=True)  # Réponse structurée brute du LLM
-    prompt_json = Column(Text, nullable=True)    # Messages exacts envoyés au LLM (audit)
+    prompt_json = deferred(Column(Text, nullable=True))    # Messages exacts envoyés au LLM (audit)
     answered_by = Column(String, nullable=True)  # « modèle · instance » quand un secours a répondu à la place du principal
     severity = Column(String, default="info")
     notified = Column(Boolean, default=False)
@@ -261,6 +262,16 @@ class Analysis(Base):
     ai_failed_at = Column(DateTime, nullable=True)  # L'IA n'a pas répondu : en attente d'une nouvelle analyse
     ai_retries = Column(Integer, default=0)
     second_look_json = Column(Text, nullable=True)  # Second regard : contrôles faits par l'IA et gravité avant/après
+
+
+def light_analysis(lines: bool = False):
+    """Option de requête : de quoi compter des alertes sans charger leurs textes (lines : avec leurs lignes de log). Une
+    page qui comptait 30 jours d'alertes chargeait plusieurs dizaines de Mo, que le processus gardait ensuite. Une colonne
+    absente d'ici reste lisible, mais coûte une requête par alerte."""
+    a = Analysis
+    columns = [a.id, a.rule_id, a.detection_id, a.event_key, a.severity, a.notified, a.viewed, a.feedback, a.analyzed_at,
+               a.resolved_at, a.resolution_status, a.resolution_line, a.exclude_from_mttr, a.matched_keywords_json]
+    return load_only(*columns, *([a.triggered_line, a.triggered_lines_json] if lines else []))
 
 
 class ResolutionVerdict(Base):

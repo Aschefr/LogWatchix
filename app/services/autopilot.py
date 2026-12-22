@@ -22,7 +22,7 @@ import re
 from datetime import datetime, timedelta
 from typing import List, Optional
 
-from app.models import Analysis, Rule
+from app.models import light_analysis, Analysis, Rule
 from app.utils.log_utils import line_signature
 from app.services.alert_analysis import render_notes
 from app.services.prompts import AUTOPILOT_PROFILE_SCHEMA, AUTOPILOT_PROFILE_SYSTEM, autopilot_label
@@ -415,7 +415,7 @@ def pattern_is_safe(db, rule: Rule, pattern: str, recent_lines: List[str]) -> bo
             or _has_variable_part(pattern) or any(k.lower() in low or low in k.lower() for k in keywords):
         return False
     since = datetime.utcnow() - timedelta(days=30)
-    for a in db.query(Analysis).filter(Analysis.rule_id == rule.id, Analysis.analyzed_at >= since).all():
+    for a in db.query(Analysis).options(light_analysis(lines=True)).filter(Analysis.rule_id == rule.id, Analysis.analyzed_at >= since).all():
         if any(low in l.lower() for l in analysis_lines(a)):
             return False
     if recent_lines:

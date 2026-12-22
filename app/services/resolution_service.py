@@ -166,7 +166,7 @@ class ResolutionService:
                 # Une validation interrompue par l'arret ne reprendra pas : la regle repasse en alerte
                 if rule.alert_status == "resolving":
                     rule.alert_status = "alert"
-                error_times = [a.analyzed_at for a in db.query(Analysis).filter(
+                error_times = [a.analyzed_at for a in db.query(Analysis.analyzed_at).filter(
                     Analysis.rule_id == rule.id, Analysis.resolution_status == None, Analysis.analyzed_at != None
                 ).order_by(Analysis.analyzed_at).all()][-MAX_ERROR_TIMES:]
                 last_error_at = (error_times[-1] if error_times else None) or rule.alert_started_at or datetime.utcnow()

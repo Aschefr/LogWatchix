@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.23.0] - 2026-12-22
 
 ### Added
 - **Find an alert by its ID**: a magnifier in the header, on every page, opens a field where you paste the ID shown in a notification or on a card (`a1b2c3d4`, `#A1B2C3D4` or `ID: a1b2c3d4` all work). Enter opens the alert on its rule page. The history search of the dashboard also finds an alert by its ID.

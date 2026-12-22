@@ -52,6 +52,7 @@ def _estimate_tokens(text: str, chars_per_token: float = 3.5) -> int:
 # (strip_instruction_echo).
 
 CHARS_PER_TOKEN = 3.5
+DENSE_CHARS_PER_TOKEN = 2.2   # conversation qui cite des lignes de log : pour ce qui doit tenir dans un appel
 KEEP_EXCHANGES = 2         # derniers échanges gardés mot pour mot
 KEEP_SHARE = 0.3           # ... tant qu'ils tiennent dans cette part du contexte
 WORDS_MIN, WORDS_MAX = 150, 700
@@ -227,7 +228,7 @@ async def run_anchored(previous: str, lines: list, ollama_service, url: str, mod
     plusieurs appels, chacun fusionné dans le résumé des précédents : le début n'est jamais coupé. Lève
     SummaryRejected si un résumé est mal formé (voir summary_problem)."""
     reserve = WORDS_MAX * 3 + 400  # réponse + consignes
-    room = int((num_ctx - reserve) * CHARS_PER_TOKEN) - max(len(previous or ""), WORDS_MAX * 7)
+    room = int((num_ctx - reserve) * DENSE_CHARS_PER_TOKEN) - max(len(previous or ""), WORDS_MAX * 7)
     summary = previous or ""
     for chunk in _chunks(lines, max(room, 2000)):
         summary = await _anchored_call(summary, chunk, ollama_service, url, model, num_ctx, lang)

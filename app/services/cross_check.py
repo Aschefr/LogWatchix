@@ -16,6 +16,7 @@ from app.database import SessionLocal
 from app.models import Analysis, ChatConversation, Rule
 from app.services import log_source
 from app.services.alert_analysis import short_summary
+from app.services.ollama_service import is_context_overflow
 from app.services.llm_tools import CROSS_TOOL as TOOL_NAME, ToolError, _clip, _line, parse_line_ts, truncate_output
 from app.utils.log_utils import line_signature
 
@@ -23,8 +24,10 @@ MAX_RULES = 8           # règles choisies par le modèle ; sans choix, toutes l
 NEAR = timedelta(minutes=2)   # autour de l'instant, contains ne filtre pas
 MAX_HOURS = 12           # demi-fenêtre : ±12 h autour de l'instant, 24 h au plus entre start et end
 READ_BYTES = 20 * 1024 * 1024
-CHARS_PER_TOKEN = 3.0
-LINES_RATIO = 0.6        # part du contexte du modèle réservée aux lignes (le reste : consigne et réponse)
+CHARS_PER_TOKEN = 1.6    # mesuré : 1,7 sur des journaux de conteneurs (heures, adresses, identifiants), 2,3 à 2,5 ailleurs
+DATA_RATIO = 0.7         # part du contexte du modèle réservée aux lignes et aux alertes (le reste : consigne et réponse)
+ALERTS_SHARE = 0.25      # part des données que les alertes peuvent prendre, au plus
+MAX_TRIES = 3            # refus « trop long » du modèle : on recommence avec deux fois moins de lignes
 MAX_LINES_CHARS = 80_000
 
 SYSTEM = {
@@ -94,8 +97,8 @@ def _rules(db, rule_ids):
 
 
 def collect(db, conversation_id: Optional[int], args: dict, budget_chars: int) -> dict:
-    """Chronologie des règles choisies sur la période. Les lignes répétées sont regroupées ; au-delà du budget, on
-    garde les plus proches de l'instant central (ou de la fin de la période)."""
+    """Chronologie des règles choisies sur la période. Les lignes répétées sont regroupées ; au-delà du budget (lignes
+    et alertes comprises), on garde les plus proches de l'instant central (ou de la fin de la période)."""
     lo, hi, center = _period(db, conversation_id, args.get("analysis_id"), args.get("time"), args.get("hours"),
                              args.get("start"), args.get("end"))
     rules = _rules(db, args.get("rule_ids"))
@@ -145,7 +148,17 @@ def collect(db, conversation_id: Optional[int], args: dict, budget_chars: int) -
 
     items = list(entries.values())
     ref = center or hi
-    chosen, used = [], 0
+    names = {r.id: r.name for r in rules}
+    kept_alerts, used = [], 0
+    for a in sorted(alerts, key=lambda a: abs((_event_time(a) - ref).total_seconds())):
+        text = (f"{_event_time(a).strftime('%m-%d %H:%M:%S')} [#{a.rule_id} {names.get(a.rule_id, '?')}] alerte "
+                f"#{a.id} {a.severity} : {short_summary(a, 200)}")
+        if used + len(text) + 1 > budget_chars * ALERTS_SHARE:
+            break
+        kept_alerts.append((_event_time(a), text))
+        used += len(text) + 1
+    kept_alerts.sort(key=lambda x: x[0])
+    chosen = []
     for e in sorted(items, key=lambda e: abs((e["ts"] - ref).total_seconds())):
         text = fmt(e)
         if used + len(text) + 1 > budget_chars:
@@ -153,13 +166,11 @@ def collect(db, conversation_id: Optional[int], args: dict, budget_chars: int) -
         chosen.append((e["ts"], text))
         used += len(text) + 1
     chosen.sort(key=lambda x: x[0])
-    names = {r.id: r.name for r in rules}
     return {
         "lo": lo, "hi": hi, "center": center, "rules": rules, "words": words, "notes": notes,
         "lines_read": sum(per_rule.values()), "distinct": len(items), "omitted": len(items) - len(chosen),
         "timeline": [t for _, t in chosen],
-        "alerts": [f"{_event_time(a).strftime('%m-%d %H:%M:%S')} [#{a.rule_id} {names.get(a.rule_id, '?')}] alerte "
-                   f"#{a.id} {a.severity} : {short_summary(a, 200)}" for a in alerts],
+        "alerts": [t for _, t in kept_alerts], "alerts_omitted": len(alerts) - len(kept_alerts),
     }
 
 
@@ -170,7 +181,8 @@ def _header(data: dict) -> str:
             + (f", lignes contenant {' ou '.join(repr(w) for w in data['words'])}" if data["words"] else "")
             + f" : {data['lines_read']} ligne(s), {data['distinct']} distincte(s)"
             + (f", dont {data['omitted']} les plus éloignées de l'instant laissées de côté faute de place" if data["omitted"] else "")
-            + f", {len(data['alerts'])} alerte(s).")
+            + f", {len(data['alerts'])} alerte(s)"
+            + (f" ({data['alerts_omitted']} autre(s) laissée(s) de côté faute de place)" if data["alerts_omitted"] else "") + ".")
     if data["notes"]:
         head += "\n" + "\n".join(f"- {n}" for n in data["notes"])
     return head
@@ -180,39 +192,46 @@ async def run(ollama, semaphore, config: dict, args: dict, conversation_id: Opti
     """Exécute le croisement ; renvoie un texte pour le chat. Les erreurs sont renvoyées en texte, comme les outils."""
     args = {k: v for k, v in (args or {}).items() if not str(k).startswith("_")}
     ctx = int(config.get("ollama_ctx", 4096) or 4096)
-    budget = min(MAX_LINES_CHARS, int(ctx * CHARS_PER_TOKEN * LINES_RATIO))
+    budget = min(MAX_LINES_CHARS, int(ctx * CHARS_PER_TOKEN * DATA_RATIO))
 
-    def _collect():
+    def _collect(budget):
         db = SessionLocal()
         try:
             return collect(db, conversation_id, args, budget)
         finally:
             db.close()
 
-    try:
-        data = await asyncio.to_thread(_collect)
-    except ToolError as e:
-        return f"Erreur : {e}"
-    except Exception as e:
-        logger.error("CrossCheck", f"Collecte impossible : {e}")
-        return "Erreur interne de l'outil cross_sources."
-
-    head = _header(data)
-    if not data["timeline"] and not data["alerts"]:
-        return head + "\nRien à croiser : aucune ligne horodatée ni alerte sur cette période dans ces sources."
-
     question = str(args.get("question") or "").strip()[:500] or (
         "Ce qui relie ces sources." if lang != "en" else "What links these sources.")
-    body = (f"Question : {question}\n\n" + (f"Instant central : {data['center'].strftime('%Y-%m-%d %H:%M:%S')} UTC\n\n" if data["center"] else "")
-            + "Alertes LogWatchix :\n" + ("\n".join(data["alerts"]) or "aucune")
-            + "\n\nChronologie :\n" + ("\n".join(data["timeline"]) or "aucune ligne"))
-    messages = [{"role": "system", "content": SYSTEM.get(lang, SYSTEM["fr"])}, {"role": "user", "content": body}]
     options = {"temperature": config.get("ollama_temp", 0.1), "num_ctx": ctx}
-    logger.info("CrossCheck", f"Croisement de {len(data['rules'])} règle(s), {len(data['timeline'])} ligne(s) envoyées")
-    lock = semaphore if semaphore is not None else contextlib.nullcontext()
-    async with lock:
-        res = await ollama.chat(messages, url=config.get("ollama_url"), model=config.get("ollama_model"),
-                                options=options, think=False, fallback=False)
+    for attempt in range(1, MAX_TRIES + 1):
+        try:
+            data = await asyncio.to_thread(_collect, budget)
+        except ToolError as e:
+            return f"Erreur : {e}"
+        except Exception as e:
+            logger.error("CrossCheck", f"Collecte impossible : {e}")
+            return "Erreur interne de l'outil cross_sources."
+
+        head = _header(data)
+        if not data["timeline"] and not data["alerts"] and not data["omitted"]:
+            return head + "\nRien à croiser : aucune ligne horodatée ni alerte sur cette période dans ces sources."
+
+        lines, alerts = "\n".join(data["timeline"]), "\n".join(data["alerts"])
+        body = (f"Question : {question}\n\n" + (f"Instant central : {data['center'].strftime('%Y-%m-%d %H:%M:%S')} UTC\n\n" if data["center"] else "")
+                + "Alertes LogWatchix :\n" + (alerts or "aucune")
+                + "\n\nChronologie :\n" + (lines or "aucune ligne"))
+        messages = [{"role": "system", "content": SYSTEM.get(lang, SYSTEM["fr"])}, {"role": "user", "content": body}]
+        logger.info("CrossCheck", f"Croisement de {len(data['rules'])} règle(s), {len(data['timeline'])} ligne(s) envoyées")
+        lock = semaphore if semaphore is not None else contextlib.nullcontext()
+        async with lock:
+            res = await ollama.chat(messages, url=config.get("ollama_url"), model=config.get("ollama_model"),
+                                    options=options, think=False, fallback=False, shrink=False)
+        if not is_context_overflow(res.get("error")) or attempt == MAX_TRIES:
+            break
+        # La moitié de ce qui vient d'être envoyé, pas du budget : il pouvait ne pas être rempli
+        budget = (len(lines) + len(alerts)) // 2
+        logger.warning("CrossCheck", "Trop long pour le contexte du modèle : nouvel essai avec deux fois moins de lignes")
     if res.get("error"):
         return head + f"\nErreur : l'analyse du croisement a échoué ({res['error']})."
     answer = (res.get("content") or "").strip() or "(aucune conclusion rendue)"

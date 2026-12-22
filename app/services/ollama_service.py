@@ -1,5 +1,6 @@
 import contextlib
 import json
+import re
 import time
 from typing import Optional, AsyncGenerator, List, Union
 import httpx
@@ -23,6 +24,60 @@ def strip_think(text: str) -> str:
             result = result[:start]
             break
     return result.strip()
+
+
+CONTEXT_OVERFLOW = "texte trop long pour le contexte du modèle"
+
+
+def is_context_overflow(error) -> bool:
+    """Le modèle a refusé la demande parce qu'elle dépasse son contexte (et non pour une panne)."""
+    return CONTEXT_OVERFLOW in str(error or "")
+
+
+_OVERFLOW_RE = re.compile(r"context length|available context|context size", re.IGNORECASE)
+_FENCE_RE = re.compile(r"</?LOG-[0-9a-f]{6}>")   # balises de log_guard.fence
+SHRINK_TRIES = 8         # raccourcissements au plus, chacun ramène la demande à SHRINK_TO de sa taille
+SHRINK_TO = 0.6
+SHRINK_MIN = 600         # un message n'est jamais ramené sous cette taille
+SHRINK_HEAD = 0.7        # part gardée au début : la règle et les lignes en alerte viennent en premier
+
+
+def _cut_middle(text: str, size: int) -> str:
+    """Le début et la fin de `text`, le milieu remplacé par une mention. Les balises qui encadrent les lignes de log sont
+    gardées : sans elles, des lignes de journal passeraient pour des consignes."""
+    head = int(size * SHRINK_HEAD)
+    tail = size - head
+    middle = text[head:len(text) - tail]
+    # Une balise à cheval sur la coupe resterait incomplète : on coupe en fin de ligne quand c'est possible
+    nl = text.rfind("\n", head // 2, head)
+    if nl > 0:
+        middle, head = text[nl:len(text) - tail], nl
+    nl = text.find("\n", len(text) - tail, len(text) - tail // 2)
+    if nl > 0:
+        middle, tail = text[head:nl], len(text) - nl
+    tags = _FENCE_RE.findall(middle)
+    note = f"[… {len(middle)} caractères retirés ici : texte trop long pour le modèle …]"
+    return "\n".join([text[:head], *[t for t in tags if t.startswith("</")], note, *[t for t in tags if not t.startswith("</")]]) \
+        + "\n" + text[len(text) - tail:].lstrip("\n")
+
+
+def shrink_messages(messages: List[dict], ratio: float = SHRINK_TO) -> Optional[List[dict]]:
+    """Copie de `messages` ramenée à `ratio` de sa taille, en raccourcissant d'abord les plus longs. Les consignes
+    (rôle system) ne sont jamais touchées. None s'il n'y a plus rien à raccourcir."""
+    out = [dict(m) for m in messages]
+    sizes = {i: len(m.get("content") or "") for i, m in enumerate(out) if m.get("role") != "system"}
+    excess = int(sum(len(m.get("content") or "") for m in out) * (1 - ratio))
+    done = False
+    for i in sorted(sizes, key=sizes.get, reverse=True):
+        cut = min(excess, sizes[i] - SHRINK_MIN)
+        if cut <= 0:
+            break
+        out[i]["content"] = _cut_middle(out[i]["content"], sizes[i] - cut)
+        excess -= cut
+        done = True
+        if excess <= 0:
+            break
+    return out if done else None
 
 
 class OllamaService:
@@ -84,6 +139,7 @@ class OllamaService:
         format: Optional[Union[str, dict]] = None,
         tools: Optional[List[dict]] = None,
         fallback: bool = True,
+        shrink: bool = True,
     ) -> dict:
         """
         Appel /api/chat avec de vrais rôles (system/user/assistant/tool).
@@ -93,7 +149,8 @@ class OllamaService:
         content, thinking, tool_calls, answered_by = "", "", [], None
         # aclosing : referme le flux HTTP dès la sortie de boucle (sinon il reste ouvert jusqu'au ramasse-miettes)
         async with contextlib.aclosing(self.generate_stream(None, url, model, options, think, messages=messages,
-                                                            format=format, tools=tools, fallback=fallback)) as stream:
+                                                            format=format, tools=tools, fallback=fallback,
+                                                            shrink=shrink)) as stream:
             async for chunk in stream:
                 if "answered_by" in chunk:
                     answered_by = chunk["answered_by"]
@@ -137,6 +194,7 @@ class OllamaService:
         format: Optional[Union[str, dict]] = None,
         tools: Optional[List[dict]] = None,
         fallback: bool = True,
+        shrink: bool = True,
     ) -> AsyncGenerator[dict, None]:
         """
         Comme _stream_one, avec le secours des analyses : si le principal est injoignable ou répond une erreur
@@ -148,8 +206,8 @@ class OllamaService:
         for index, (t_url, t_model) in enumerate(targets):
             last = index == len(targets) - 1
             started = False
-            async with contextlib.aclosing(self._stream_one(prompt, t_url, t_model, options, think, messages=messages,
-                                                            format=format, tools=tools)) as stream:
+            async with contextlib.aclosing(self._stream_fitting(prompt, t_url, t_model, options, think, messages=messages,
+                                                                format=format, tools=tools, shrink=shrink)) as stream:
                 async for chunk in stream:
                     if not started and "error" in chunk:
                         errors.append((f"{ai_instances.route_name(t_url)} ({t_model})", str(chunk["error"])))
@@ -165,6 +223,28 @@ class OllamaService:
             if started:
                 return
         yield {"error": errors[0][1] if len(errors) == 1 else " ; ".join(f"{who} : {err}" for who, err in errors)}
+
+    async def _stream_fitting(self, prompt, url, model, options, think, messages=None, format=None, tools=None,
+                              shrink: bool = True) -> AsyncGenerator[dict, None]:
+        """_stream_one, relancé avec un texte plus court quand le modèle le refuse comme trop long : une alerte analysée
+        sur l'essentiel de ses lignes vaut mieux qu'une alerte sans analyse. shrink=False : l'appelant s'en charge."""
+        current = messages if messages is not None else [{"role": "user", "content": prompt}]
+        for attempt in range(SHRINK_TRIES + 1):
+            shorter = None
+            async with contextlib.aclosing(self._stream_one(None, url, model, options, think, messages=current,
+                                                            format=format, tools=tools)) as stream:
+                async for chunk in stream:
+                    if shrink and attempt < SHRINK_TRIES and is_context_overflow(chunk.get("error")):
+                        shorter = shrink_messages(current)
+                        if shorter:
+                            break
+                    yield chunk
+            if not shorter:
+                return
+            size = [sum(len(m.get("content") or "") for m in ms) for ms in (current, shorter)]
+            logger.warning("OllamaService", f"Texte trop long pour le contexte de {model} : raccourci de {size[0]} à "
+                                            f"{size[1]} caractères, nouvel essai")
+            current = shorter
 
     async def _stream_one(
         self,
@@ -189,6 +269,9 @@ class OllamaService:
                 {"role": "user", "content": prompt}
             ],
             "stream": True,
+            # Sans ceci, un texte trop long est amputé de son début, consignes comprises, sans le dire (Ollama jusqu'à
+            # 0.40.16, et les modèles sans vision ensuite). Avec, Ollama le refuse, et _stream_fitting le raccourcit
+            "shift": False,
         }
         if format is not None:
             payload["format"] = format
@@ -215,8 +298,10 @@ class OllamaService:
                 async with client.stream("POST", api_url, json=payload) as response:
                     if response.status_code != 200:
                         err_body = await response.aread()
-                        logger.error("OllamaService", f"Erreur streaming Ollama ({response.status_code}): {err_body.decode()}")
-                        yield {"error": f"Ollama HTTP {response.status_code}"}
+                        err_text = err_body.decode(errors="replace")
+                        logger.error("OllamaService", f"Erreur streaming Ollama ({response.status_code}): {err_text}")
+                        yield {"error": CONTEXT_OVERFLOW if _OVERFLOW_RE.search(err_text)
+                               else f"Ollama HTTP {response.status_code}"}
                         return
 
                     logger.debug("OllamaService", "Flux streaming ouvert, réception des données...")

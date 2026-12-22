@@ -17,7 +17,7 @@ from app.services.prompts import ALERT_SYSTEM, label
 from app.utils.log_utils import line_signature
 
 HISTORY_DAYS = 7
-CHARS_PER_TOKEN = 3.0  # estimation prudente (logs : beaucoup de symboles)
+CHARS_PER_TOKEN = 2.0  # mesuré sur de vraies analyses : 2,2 à 3,5, et 1,7 pour des lignes très denses
 
 
 # ── Historique ─────────────────────────────────────────────────────────────────

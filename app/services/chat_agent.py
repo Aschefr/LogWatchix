@@ -16,7 +16,7 @@ from app.services.llm_tools import (ACTIONS, CROSS_TOOL, PROPOSAL_HINT, ToolTagF
 from app.services.prompts import label
 
 TOOL_BUDGET_RATIO = 0.4   # part max du contexte occupée par les sorties d'outils
-CHARS_PER_TOKEN = 3.0
+CHARS_PER_TOKEN = 2.0     # mesuré sur de vraies sorties d'outils : 1,95 à 2,4
 
 
 # Réponse qui annonce une action à confirmer (vu en prod : « **Action proposée :** `trigger_meta_analysis` » sans appel

@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- **A server shut down on purpose was reported as critical**: the shutdown request was minutes older than the few context lines given to the AI, which saw services stop for no reason. LogWatchix now looks for a shutdown or reboot request (or an Unraid array stop) on the same machine in the 10 minutes before the alert and tells the AI. Disk errors, damaged data and intrusion attempts during a shutdown are still judged as usual.
+- **"errors: 0" triggered the keyword "error"**: counters at zero ("errors: 0", "failed=0", "0 errors") no longer match a keyword, unless the keyword itself contains the counter.
+
 ## [1.23.0] - 2026-12-22
 
 ### Added

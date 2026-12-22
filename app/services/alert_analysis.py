@@ -226,7 +226,8 @@ def syslog_origin(text: str, lang: str = "fr") -> str:
 
 def build_alert_messages(rule: Rule, events_text: str, matched_keywords: Optional[list],
                          context: Optional[dict], history: Optional[dict],
-                         config: dict, now: datetime, notes: Optional[List[dict]] = None) -> List[dict]:
+                         config: dict, now: datetime, notes: Optional[List[dict]] = None,
+                         shutdown: str = "") -> List[dict]:
     lang = config.get("ollama_prompt_lang", "fr")
     system = ALERT_SYSTEM.get(lang, ALERT_SYSTEM["fr"])
 
@@ -237,7 +238,7 @@ def build_alert_messages(rule: Rule, events_text: str, matched_keywords: Optiona
     if origin:
         events_head += origin + "\n"
     # Après les lignes : avant, e4b gardait le « from <serveur> » de la ligne (mesuré le 2026-12-17)
-    flow = flow_direction.note(events_text, lang)
+    flow = "\n".join(n for n in (flow_direction.note(events_text, lang), shutdown) if n)
 
     # Budget : contexte total moins une réserve pour la réponse (et le raisonnement s'il est actif)
     reserve = 2048 + (2048 if config.get("ollama_think", False) else 0)

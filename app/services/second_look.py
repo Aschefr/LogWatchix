@@ -155,7 +155,7 @@ def _task(rule, result: dict, links: list, lang: str) -> str:
         summary=result.get("summary") or "", cause=data.get("probable_cause") or second_look_label(lang, "unknown"),
         lines=fence(lines), links=", ".join(f"{l['name']} ({l['kind']})" for l in links) or second_look_label(lang, "none"),
         now=datetime.utcnow().strftime("%Y-%m-%d %H:%M"))
-    notes = [n for n in (syslog_origin(lines, lang), flow_direction.note(lines, lang)) if n]
+    notes = [n for n in (syslog_origin(lines, lang), flow_direction.note(lines, lang), result.get("shutdown_note")) if n]
     return "\n\n".join([task, *notes])
 
 

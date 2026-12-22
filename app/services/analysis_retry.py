@@ -13,7 +13,7 @@ from typing import Optional
 from app import logger
 from app.database import SessionLocal
 from app.models import Analysis, GlobalConfig, Rule
-from app.services import dashboard_watch, monitoring
+from app.services import dashboard_watch, monitoring, planned_shutdown
 from app.services.alert_analysis import analysis_lines, as_signal, close_one_off, is_signal, watch_needed
 from app.services.app_config import config_to_dict
 from app.utils.notification_i18n import nt
@@ -58,6 +58,9 @@ def _reuse_verdict(orchestrator, db, analysis: Analysis, config: dict) -> Option
     if not prior:
         return None
     raw = json.loads(analysis.triggered_lines_json) if analysis.triggered_lines_json else {"total": 1, "window_s": 0, "lines": [analysis.triggered_line or ""]}
+    rule = db.get(Rule, analysis.rule_id)
+    if rule and not planned_shutdown.same_situation(prior, rule.log_file_path, raw["lines"]):
+        return None
     result = orchestrator.reused_result(raw, prior, config)
     orchestrator.apply_result(analysis, result)
     analysis.reused_from = prior.id

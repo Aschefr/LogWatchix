@@ -11,7 +11,7 @@ from app.services import analysis_events, app_link, monitoring
 from app.services.ollama_service import OllamaService
 from app.services.notification_service import NotificationService
 from app.services.app_config import config_to_dict, llm_options
-from app.services import event_notes
+from app.services import event_notes, planned_shutdown
 from app.services.alert_analysis import (build_history, build_alert_messages, messages_to_text, parse_alert_response,
                                          detect_severity, guard_log_instruction, analysis_lines, hard_failure_floor,
                                          watch_needed, close_one_off, is_signal, as_signal)
@@ -233,10 +233,12 @@ class Orchestrator:
         if context is None and rule.context_lines:
             context = await asyncio.to_thread(find_context, rule.log_file_path, raw_lines["lines"],
                                               rule.context_lines, rule.context_lines)
+        shutdown = await asyncio.to_thread(planned_shutdown.note, rule.log_file_path, raw_lines["lines"], lang)
         signatures = {line_signature(l) for l in raw_lines["lines"]}
         history = build_history(db, rule.id, signatures, ref_time, exclude_id=exclude_id)
         notes = event_notes.for_lines(db, rule.id, raw_lines["lines"])
-        messages = build_alert_messages(rule, events_text, matched_keywords, context, history, config, ref_time, notes=notes)
+        messages = build_alert_messages(rule, events_text, matched_keywords, context, history, config, ref_time, notes=notes,
+                                        shutdown=shutdown)
 
         logger.debug("Orchestrator", f"Envoi à Ollama — modèle={config.get('ollama_model')} | {len(messages[1]['content'])} car.")
         async with self._ollama_semaphore:
@@ -271,7 +273,7 @@ class Orchestrator:
         parsed["answered_by"] = None if failed else res.get("answered_by")
         logger.debug("Orchestrator", f"Réponse Ollama reçue : {parsed['markdown'][:200]}")
         logger.add_ollama_log(messages_to_text(messages), parsed["markdown"], detection_id)
-        return {"events_text": events_text, "context": context, "messages": messages, **parsed}
+        return {"events_text": events_text, "context": context, "messages": messages, "shutdown_note": shutdown, **parsed}
 
     async def second_look(self, rule: Rule, result: dict, config: dict, db) -> Optional[dict]:
         """Second regard (contrôles en lecture seule) sur une analyse automatique ; une panne ici ne perd pas l'alerte."""
@@ -316,6 +318,8 @@ class Orchestrator:
                               detection_id: str = None, matched_keywords: list = None):
         """Analyse un groupe de lignes correspondantes, sauvegarde et notifie."""
         prior = analysis_events.reusable_analysis(db, rule.id, raw_lines["lines"])
+        if prior and not await asyncio.to_thread(planned_shutdown.same_situation, prior, rule.log_file_path, raw_lines["lines"]):
+            prior = None
         if prior:
             logger.debug("Orchestrator", f"'{rule.name}' : répétition, verdict repris de l'analyse #{prior.id} sans appel à l'IA.")
             result = self.reused_result(raw_lines, prior, config)

@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.25.0] - 2026-12-23
 
 ### Added
 - **Slow or lost connection is shown**: a banner appears when LogWatchix takes more than 4 seconds to answer, or does not answer, instead of a page that looks frozen.

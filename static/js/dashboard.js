@@ -96,7 +96,7 @@ function refresh() {
 
 async function loadWatch() {
     try {
-        DASH.watch = await apiFetch('/api/dashboard/watch');
+        DASH.watch = await apiPoll('/api/dashboard/watch');
         DASH.failed = false;
         DASH.updatedAt = new Date();
     } catch (error) {
@@ -109,7 +109,7 @@ async function loadWatch() {
 
 async function loadOllama() {
     try {
-        DASH.ollama = await apiFetch('/api/dashboard/ollama');
+        DASH.ollama = await apiPoll('/api/dashboard/ollama');
     } catch (error) {
         DASH.ollama = null;
     }
@@ -414,7 +414,7 @@ function setTimelineHours(h) {
 async function loadTimeline() {
     const request = ++DASH.timelineRequest, hours = DASH.timelineHours;
     try {
-        const data = await apiFetch(`/api/dashboard/timeline?hours=${hours}`);
+        const data = await apiPoll(`/api/dashboard/timeline?hours=${hours}`);
         if (request !== DASH.timelineRequest) return;
         DASH.timeline = data;
     } catch (error) {
@@ -767,7 +767,7 @@ async function loadHistory(more = false) {
     if (DASH.filter === 'unread') url += '&unread=true';
     else if (DASH.filter !== 'all') url += `&severity=${DASH.filter}`;
     try {
-        const res = await apiFetch(url);
+        const res = await apiPoll(url);
         if (request !== DASH.historyRequest) return;
         const list = document.getElementById('dash-history-list');
         if (DASH.historyStale) list.replaceChildren();

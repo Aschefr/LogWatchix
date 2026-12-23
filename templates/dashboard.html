@@ -52,7 +52,7 @@
         <div class="dash-history-top" id="dash-history-top">
         <div class="dash-history-head">
             <h2 class="dash-heading" id="dash-history-title" data-i18n="dashboard.history_title">Historique</h2>
-            <button type="button" class="btn btn-secondary btn-sm history-mark-all hidden" id="dash-mark-all" onclick="confirmMarkAllRead(this, DASH.watch?.counts, () => apiFetch('/api/monitor/view-all', { method: 'POST' }))" data-i18n="monitor.mark_all_read">Tout marquer comme lu</button>
+            <button type="button" class="btn btn-secondary btn-sm history-mark-all hidden" id="dash-mark-all" onclick="confirmMarkAllRead(this, DASH.watch?.counts, () => apiAction('/api/monitor/view-all'))" data-i18n="monitor.mark_all_read">Tout marquer comme lu</button>
         </div>
         <div class="dash-history-bar">
             <div class="rp-seg" id="dash-filters" role="group" data-i18n-aria-label="dashboard.history_title"></div>
@@ -73,5 +73,5 @@
 
 {% block scripts %}
 <script src="/static/js/source_connections.js?v=4"></script>
-<script src="/static/js/dashboard.js?v=25"></script>
+<script src="/static/js/dashboard.js?v=26"></script>
 {% endblock %}

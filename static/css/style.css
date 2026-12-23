@@ -4204,3 +4204,20 @@ select option, select optgroup { background-color: var(--bg-primary); color: var
 .auth-other { font-size: 0.75rem; font-weight: 400; color: var(--warning); }
 .auth-context { color: var(--warning); }
 #tab-access .btn:disabled, .login-block .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ── État de la connexion, message bref, bouton en attente ─────────────── */
+.net-state, .app-toast { position: fixed; left: 50%; z-index: 1200; box-sizing: border-box; max-width: calc(100vw - 2rem); width: max-content; padding: 0.55rem 1rem; border: 1px solid var(--border); border-radius: 0.6rem; background: linear-gradient(var(--bg-card), var(--bg-card)), var(--bg-primary); color: var(--text-primary); font-size: 0.85rem; font-weight: 500; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); opacity: 0; visibility: hidden; transform: translate(-50%, 0.5rem); transition: opacity 0.18s ease-out, transform 0.18s ease-out, visibility 0.18s; pointer-events: none; }
+.net-state.is-on, .app-toast.is-on { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+.net-state { bottom: 1rem; }
+.app-toast { bottom: 4rem; }
+.net-state--slow { border-color: var(--warning); }
+.net-state--down, .app-toast--error { border-color: var(--danger); }
+.app-toast--success { border-color: var(--success); }
+.is-busy { position: relative; cursor: progress; }
+.is-busy.btn-icon > svg { visibility: hidden; }
+.btn-icon.is-busy::after { content: ""; position: absolute; inset: 0; width: 0.8rem; height: 0.8rem; margin: auto; box-sizing: border-box; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: busy-turn 0.8s linear infinite; }
+.btn.is-busy { opacity: 0.6; }
+/* Le menu d'une carte repliée reste ouvert tant qu'un de ses boutons attend sa réponse */
+.analysis-card.collapsed .ac-dock:has(.is-busy) .analysis-actions { opacity: 1; transform: none; pointer-events: auto; }
+@keyframes busy-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .net-state, .app-toast { transition: none; } .btn-icon.is-busy::after { animation-duration: 3s; } }

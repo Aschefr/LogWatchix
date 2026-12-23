@@ -33,7 +33,7 @@ function formatUptime(seconds) {
 
 async function updateSystemStats() {
     try {
-        const stats = await apiFetch('/api/dashboard/system-stats');
+        const stats = await apiPoll('/api/dashboard/system-stats');
         const set = (id, text) => {
             const el = document.getElementById(id);
             if (el) el.textContent = text;

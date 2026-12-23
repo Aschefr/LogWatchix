@@ -814,6 +814,11 @@
     "app_url_use": "Use {url}"
   },
   "common": {
+    "net_slow": "Slow connection, waiting for LogWatchix…",
+    "net_down": "LogWatchix is not responding. Retrying automatically…",
+    "net_no_reply": "LogWatchix is not responding.",
+    "net_no_answer": "LogWatchix did not answer. The action may not have been saved.",
+    "resolved_toast": "Incident closed.",
     "retry": "Retry",
     "notify": "Send notification",
     "deepen": "Deepen with AI",

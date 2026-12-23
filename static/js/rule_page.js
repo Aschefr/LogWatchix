@@ -276,7 +276,7 @@ function autopilotJourneyHtml(j) {
 /* ── Header ────────────────────────────────────────────────────────────────── */
 async function loadHeader() {
     try {
-        const rule = await apiFetch(`/api/rules/${RP.id}`);
+        const rule = await apiPoll(`/api/rules/${RP.id}`);
         RP.rule = rule;
         document.title = `${rule.name} — LogWatchix`;
         document.getElementById('rp-name').textContent = rule.name;
@@ -355,7 +355,7 @@ async function testRule() {
 async function resolveManually(btn) {
     showInlineConfirm(btn, T('rule.resolve_confirm', 'Clore l’incident en cours ?'), async () => {
         try {
-            await apiFetch(`/api/monitor/rules/${RP.id}/resolve`, { method: 'POST' });
+            await withBusy(btn, () => apiAction(`/api/monitor/rules/${RP.id}/resolve`, { timeout: 40000 }));
             loadHeader();
             selectTab(RP.tab);
         } catch (e) {
@@ -396,7 +396,7 @@ async function renderOverview() {
     const panel = document.getElementById('tab-overview');
     let s;
     try {
-        s = await apiFetch(`/api/rules/${RP.id}/summary`);
+        s = await apiPoll(`/api/rules/${RP.id}/summary`);
     } catch (e) {
         panel.innerHTML = `<div class="loading">${esc(T('common.error', 'Erreur'))} : ${esc(e.message)}</div>`;
         return;
@@ -595,7 +595,7 @@ function setupAnalysesToolbar() {
     // events-changed (sent once done) reloads the list, the header and the counters
     document.getElementById('an-mark-read').addEventListener('click', e => confirmMarkAllRead(e.currentTarget,
         async () => (await apiFetch(`/api/dashboard/events?limit=1&rule_id=${RP.id}`)).counts,
-        () => apiFetch(`/api/monitor/rules/${RP.id}/view-all`, { method: 'POST' }), RP.id));
+        () => apiAction(`/api/monitor/rules/${RP.id}/view-all`), RP.id));
 }
 
 function analysesUrl(offset, limit) {
@@ -665,7 +665,7 @@ async function pollAnalyses() {
     const list = document.getElementById('an-list');
     if (!list.querySelector('.analysis-card')) return loadAnalyses(true);
     try {
-        const res = await apiFetch(analysesUrl(0, Math.max(RP.an.offset, 10)));
+        const res = await apiPoll(analysesUrl(0, Math.max(RP.an.offset, 10)));
         const newest = list.querySelector('.analysis-card')?.dataset.event;
         const changed = res.events[0] && `${res.events[0].rule_id}-${res.events[0].key}` !== newest;
         RP.an.counts = res.counts;
@@ -789,7 +789,7 @@ async function renderResolution() {
     const panel = document.getElementById('tab-resolution');
     let r;
     try {
-        r = await apiFetch(`/api/rules/${RP.id}/resolution`);
+        r = await apiPoll(`/api/rules/${RP.id}/resolution`);
     } catch (e) {
         panel.innerHTML = `<div class="loading">${esc(T('common.error', 'Erreur'))} : ${esc(e.message)}</div>`;
         return;
@@ -1060,12 +1060,12 @@ async function fetchLogs(rule) {
         let res;
         if (rule.log_file_path && rule.log_file_path.startsWith('[WEBHOOK]:')) {
             const token = rule.log_file_path.split(':')[1];
-            res = await apiFetch(`/api/webhook/tail/${encodeURIComponent(token)}?lines=${monitorLogLines}&keywords=${encodeURIComponent(kwParam)}`);
+            res = await apiPoll(`/api/webhook/tail/${encodeURIComponent(token)}?lines=${monitorLogLines}&keywords=${encodeURIComponent(kwParam)}`);
         } else if (rule.log_file_path && /^\[(DOCKER|HOMEASSISTANT|MQTT)\]:/.test(rule.log_file_path)) {
-            res = await apiFetch(`/api/sources/tail/${rule.id}?lines=${monitorLogLines}&keywords=${encodeURIComponent(kwParam)}`);
+            res = await apiPoll(`/api/sources/tail/${rule.id}?lines=${monitorLogLines}&keywords=${encodeURIComponent(kwParam)}`);
         } else if (rule.log_file_path && rule.log_file_path.startsWith('[SYSLOG]:')) {
             const hostname = rule.log_file_path.split(':')[1];
-            res = await apiFetch(`/api/monitor/syslog/tail/${encodeURIComponent(hostname)}?lines=${monitorLogLines}&keywords=${encodeURIComponent(kwParam)}`);
+            res = await apiPoll(`/api/monitor/syslog/tail/${encodeURIComponent(hostname)}?lines=${monitorLogLines}&keywords=${encodeURIComponent(kwParam)}`);
         } else {
             res = await apiFetch(`/api/files/tail?path=${encodeURIComponent(rule.log_file_path)}&lines=${monitorLogLines}&keywords=${encodeURIComponent(kwParam)}`);
         }
@@ -1170,7 +1170,7 @@ function updateFilterLabel(ruleId) {
 
 async function fetchBufferStatus(ruleId) {
     try {
-        const buf = await apiFetch(`/api/monitor/buffer/${ruleId}`);
+        const buf = await apiPoll(`/api/monitor/buffer/${ruleId}`);
         const dot = document.getElementById(`buffer-dot-${ruleId}`);
         const label = document.getElementById(`buffer-label-${ruleId}`);
         if (!dot || !label) return;

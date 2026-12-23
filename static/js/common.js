@@ -19,7 +19,109 @@ async function sentinelLogout() {
         location.href = '/login';
     }
 }
-async function apiFetch(url, options = {}) {
+/* ── Connection state ─────────────────────────────────────────────────────────
+   Quick requests (page refreshes, clicks) are timed: beyond a few seconds, or when they fail, a banner says so instead of
+   leaving a page that looks frozen. Long ones (AI, tests of a service) are not. */
+const NET_SLOW_MS = 4000;
+const NET_POLL_TIMEOUT = 15000;
+const NET_ACTION_TIMEOUT = 20000;
+const NET = { slow: 0, down: false };
+
+function renderNetState() {
+    let el = document.getElementById('net-state');
+    const state = NET.down ? 'down' : NET.slow > 0 ? 'slow' : '';
+    if (!el) {
+        if (!state) return;
+        el = document.createElement('div');
+        el.id = 'net-state';
+        el.setAttribute('role', 'status');
+        document.body.appendChild(el);
+    }
+    el.className = `net-state${state ? ` is-on net-state--${state}` : ''}`;
+    if (state) el.textContent = state === 'down' ? _cardT('common.net_down', 'LogWatchix ne répond pas. Nouvel essai automatique…')
+        : _cardT('common.net_slow', 'Connexion lente, en attente de LogWatchix…');
+}
+
+/** fetch() with a deadline, body included. Only an answer from the server, even an error, proves the connection works. */
+async function timedFetch(url, config, timeout) {
+    const controller = new AbortController();
+    let slow = false;
+    const slowTimer = setTimeout(() => { slow = true; NET.slow++; renderNetState(); }, NET_SLOW_MS);
+    const deadline = setTimeout(() => controller.abort(), timeout);
+    try {
+        const response = await fetch(url, { ...config, signal: controller.signal });
+        const text = await response.text();
+        NET.down = false;
+        return new Response([204, 205, 304].includes(response.status) ? null : text, { status: response.status, headers: response.headers });
+    } catch (e) {
+        // Page being left: the browser cancels everything, that is not an outage
+        if (!_leavingPage) NET.down = true;
+        throw new Error((config.method || 'GET') === 'GET' ? _cardT('common.net_no_reply', 'LogWatchix ne répond pas.')
+            : _cardT('common.net_no_answer', 'LogWatchix n’a pas répondu. L’action n’a peut-être pas été enregistrée.'));
+    } finally {
+        clearTimeout(slowTimer);
+        clearTimeout(deadline);
+        if (slow) NET.slow--;
+        renderNetState();
+    }
+}
+
+let _leavingPage = false;
+window.addEventListener('beforeunload', () => { _leavingPage = true; setTimeout(() => { _leavingPage = false; }, 5000); });
+window.addEventListener('pagehide', () => { _leavingPage = true; });
+window.addEventListener('pageshow', () => { _leavingPage = false; });
+
+const _polls = new Map();
+
+/** Periodic refresh. While one is still waiting, the next asks nothing more: on a slow network they would pile up, take all
+    the browser's connections to the server, and make clicks wait behind them. */
+function apiPoll(url) {
+    let pending = _polls.get(url);
+    if (!pending) {
+        pending = apiFetch(url, { timeout: NET_POLL_TIMEOUT }).finally(() => { if (_polls.get(url) === pending) _polls.delete(url); });
+        _polls.set(url, pending);
+    }
+    return pending;
+}
+
+/** Quick action after a click. Refreshes sent before it hold the old state: the next one must ask again. */
+async function apiAction(url, options = {}) {
+    const result = await apiFetch(url, { method: 'POST', timeout: NET_ACTION_TIMEOUT, ...options });
+    _polls.clear();
+    return result;
+}
+
+/** Shows at once that a click was taken, until the answer. */
+async function withBusy(btn, action) {
+    btn.disabled = true;
+    btn.classList.add('is-busy');
+    btn.setAttribute('aria-busy', 'true');
+    try {
+        return await action();
+    } finally {
+        btn.disabled = false;
+        btn.classList.remove('is-busy');
+        btn.removeAttribute('aria-busy');
+    }
+}
+
+let _toastTimer = 0;
+/** Short message at the bottom of the screen: result of an action whose button may be gone. type: 'success' or 'error'. */
+function showToast(message, type = 'success') {
+    let el = document.getElementById('app-toast');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'app-toast';
+        el.setAttribute('role', 'status');
+        document.body.appendChild(el);
+    }
+    clearTimeout(_toastTimer);
+    el.className = `app-toast is-on app-toast--${type}`;
+    el.textContent = message;
+    _toastTimer = setTimeout(() => el.classList.remove('is-on'), type === 'error' ? 8000 : 4000);
+}
+
+async function apiFetch(url, { timeout, ...options } = {}) {
     const defaults = {
         headers: {
             'Content-Type': 'application/json',
@@ -31,7 +133,7 @@ async function apiFetch(url, options = {}) {
         config.body = JSON.stringify(config.body);
     }
 
-    const response = await fetch(url, config);
+    const response = await (timeout ? timedFetch(url, config, timeout) : fetch(url, config));
     if (!response.ok) {
         const error = await response.json().catch(() => ({ detail: 'error_unknown' }));
         let detail = error.detail || 'error_api';
@@ -537,15 +639,16 @@ function revealCard(card, smooth = true) {
 function resolveIncidentFromCard(ruleId, btn) {
     showInlineConfirm(btn, _cardT('rule.resolve_confirm', 'Clore l’incident en cours ?'), async () => {
         try {
-            await apiFetch(`/api/monitor/rules/${ruleId}/resolve`, { method: 'POST' });
+            await withBusy(btn, () => apiAction(`/api/monitor/rules/${ruleId}/resolve`, { timeout: 40000 }));  // la notification part avant la réponse
             document.querySelectorAll(`.analysis-card[data-event^="${ruleId}-"]`).forEach(card => {
                 hideResolve(card);
                 // Redessinée au prochain chargement même ouverte (badge, encadré du retour à la normale), sauf note en cours
                 if (!card.querySelector('.event-note-form')) card.dataset.stale = '1';
             });
             document.dispatchEvent(new CustomEvent('incident-resolved', { detail: { ruleId } }));
+            showToast(_cardT('common.resolved_toast', 'Incident clos.'));
         } catch (e) {
-            alert(`${_cardT('common.error', 'Erreur')}: ${e.message}`);
+            showToast(e.message, 'error');
         }
     });
 }
@@ -847,7 +950,7 @@ function deleteEvent(ruleId, key, count, btn) {
         : _t('common.confirm_delete_analysis', 'Supprimer cette analyse ?');
     showInlineConfirm(btn, message, async () => {
         try {
-            await apiFetch(`/api/dashboard/events/${ruleId}/${key}`, { method: 'DELETE' });
+            await withBusy(btn, () => apiAction(`/api/dashboard/events/${ruleId}/${key}`, { method: 'DELETE' }));
             document.querySelector(`[data-event="${ruleId}-${key}"]`)?.remove();
             document.dispatchEvent(new CustomEvent('events-changed'));
         } catch (e) {
@@ -942,9 +1045,9 @@ async function toggleIrrelevant(analysisId, btn) {
     const _t = (k, fb) => (window.t ? window.t(k) : null) || fb;
     const flagged = btn.getAttribute('aria-pressed') === 'true';
     const buttons = [...(btn.closest('.analysis-card')?.querySelectorAll('[data-irrelevant]') || [btn])];
-    buttons.forEach(b => { b.disabled = true; });
+    buttons.forEach(b => { b.disabled = true; b.classList.add('is-busy'); });
     try {
-        await apiFetch(`/api/monitor/analyses/${analysisId}/feedback?value=${flagged ? 'none' : 'irrelevant'}`, { method: 'POST' });
+        await apiAction(`/api/monitor/analyses/${analysisId}/feedback?value=${flagged ? 'none' : 'irrelevant'}`);
         buttons.forEach(b => {
             b.setAttribute('aria-pressed', String(!flagged));
             b.classList.toggle('is-flagged', !flagged);
@@ -960,9 +1063,9 @@ async function toggleIrrelevant(analysisId, btn) {
             showToast(_t('common.irrelevant_toast', 'Merci : l’IA réexamine les mots-clés de la règle.'), 'success');
         }
     } catch (e) {
-        alert(e.message);
+        showToast(e.message, 'error');
     } finally {
-        buttons.forEach(b => { b.disabled = false; });
+        buttons.forEach(b => { b.disabled = false; b.classList.remove('is-busy'); });
     }
 }
 
@@ -986,7 +1089,7 @@ async function confirmMarkAllRead(btn, counts, markAll, ruleId = null) {
         : _t('common.mark_all_confirm_critical_many', 'Dont {n} critiques.').replace('{n}', critical));
     showInlineConfirm(btn, message, async () => {
         try {
-            await markAll();
+            await withBusy(btn, markAll);
             document.dispatchEvent(new CustomEvent('events-changed'));
             if (typeof showToast === 'function') showToast(_t('common.mark_all_done', 'Tout est marqué comme lu.'), 'success');
         } catch (e) {
@@ -1000,10 +1103,9 @@ async function confirmMarkAllRead(btn, counts, markAll, ruleId = null) {
 
 /** "Mark as read" from a closed card: the card stays closed. */
 async function markCardRead(analysisId, btn) {
-    btn.disabled = true;
-    await markAnalysisAsViewed(analysisId);
-    if (document.getElementById(`analysis-card-${analysisId}`)?.classList.contains('unread')) {
-        btn.disabled = false;  // the request failed: the card is still unread
+    const error = await withBusy(btn, () => markAnalysisAsViewed(analysisId));
+    if (error) {  // la carte reste non lue
+        showToast(error.message, 'error');
         return;
     }
     const actions = btn.parentElement;
@@ -1022,11 +1124,12 @@ function openNoteFromHeader(btn) {
 // Cache of viewed analysis IDs to avoid duplicate network requests
 const _viewedAnalysesCache = new Set();
 
+/** Returns the error, if any: opening a card marks it read in passing, only a click on the button reports a failure. */
 async function markAnalysisAsViewed(analysisId) {
     if (!analysisId || _viewedAnalysesCache.has(analysisId)) return;
     _viewedAnalysesCache.add(analysisId);
     try {
-        await apiFetch(`/api/monitor/analyses/${analysisId}/view`, { method: 'POST' });
+        await apiAction(`/api/monitor/analyses/${analysisId}/view`);
         
         // Remove unread visual markers instantly
         const card = document.getElementById(`analysis-card-${analysisId}`);
@@ -1041,6 +1144,7 @@ async function markAnalysisAsViewed(analysisId) {
     } catch (e) {
         console.error("Failed to mark analysis as viewed:", e);
         _viewedAnalysesCache.delete(analysisId);
+        return e;
     }
 }
 

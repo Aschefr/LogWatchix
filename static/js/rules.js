@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function loadOverview() {
     try {
-        RO.data = await apiFetch('/api/rules/overview');
+        RO.data = await apiPoll('/api/rules/overview');
         render();
     } catch (e) {
         document.getElementById('ro-table').innerHTML = `<div class="loading">${escapeHtml(roT('common.error', 'Erreur'))} : ${escapeHtml(e.message)}</div>`;

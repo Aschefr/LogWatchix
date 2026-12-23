@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- **Slow or lost connection is shown**: a banner appears when LogWatchix takes more than 4 seconds to answer, or does not answer, instead of a page that looks frozen.
+
+### Fixed
+- **Clicks ignored on a slow network**: page refreshes piled up while the previous ones were still waiting and held back clicks. A refresh is no longer sent twice, and gives up after 15 seconds.
+- **No feedback after a click**: "Mark as read", "Mark as resolved", "Not relevant" and "Delete" show that they are waiting, and say so when they fail. Short confirmation messages, which were never displayed, now appear.
+
 ## [1.24.0] - 2026-12-22
 
 ### Added

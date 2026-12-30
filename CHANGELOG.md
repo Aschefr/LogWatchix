@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- **False "Suspicious log line" warnings**: an ordinary error ("Error while getting file info", a PHP call trace) could be reported as trying to influence the AI, which kept the alert at warning and skipped its second look. Real attempts are still reported.
+
 ## [1.25.0] - 2026-12-23
 
 ### Added

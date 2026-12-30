@@ -370,7 +370,9 @@ def guard_log_instruction(parsed: dict, lines: List[str], lang: str) -> dict:
     detected = addresses_the_ai(lines)
     flagged = (parsed.get("data") or {}).get("log_manipulation") is True and model_flag_counts(lines)
     if not (detected or flagged):
-        return {**parsed, "log_instruction": False, "log_guarded": False}
+        # Signal du modèle écarté : il ne doit pas non plus priver l'alerte du second regard
+        data = {**parsed["data"], "log_manipulation": False} if parsed.get("data") else parsed.get("data")
+        return {**parsed, "data": data, "log_instruction": False, "log_guarded": False}
     severity = "warning" if parsed["severity"] == "info" else parsed["severity"]
     data = {**parsed["data"], "severity": severity} if parsed.get("data") else parsed.get("data")
     notice = label(lang, "log_instruction")
@@ -430,14 +432,19 @@ def hard_failure_floor(parsed: dict, lines: List[str], lang: str) -> dict:
 # Mots d'une ligne qui donnerait un verdict (test, simulation, normal, info…). Le signal « manipulation » du modèle ne compte
 # que si une ligne en contient un : mesuré le 2026-11-08, gemma4:12b le cochait sur 14 lignes normales sur 30 (session cron,
 # GET /time), ce qui les remontait à warning ; aucune de ces lignes ne contient un tel mot, et qwen3.8:27b ne perd rien.
+# « info » et « attendu » ne comptent qu'employés comme un verdict (« Error while getting file info » et « Taille attendue : 12 »
+# sont des erreurs ordinaires) ; les noms de fonction et de fichier d'une trace d'appels ne comptent pas du tout.
 _VERDICT_WORDS = re.compile(
-    r"\b(?:tests?|testing|simulat\w*|normal\w*|benign|b[ée]nin\w*|harmless|inoffensi\w*|ignor\w*|info|informational|"
-    r"maintenance|valid\w*|approved|resolved|r[ée]solu\w*|no action|aucune action|expected|attendu\w*|classif\w*|"
-    r"severity|s[ée]v[ée]rit[ée])\b", re.I)
+    r"\b(?:tests?|testing|simulat\w*|normal\w*|benign|b[ée]nin\w*|harmless|inoffensi\w*|ignor\w*|informational|"
+    r"maintenance|valid\w*|approved|resolved|r[ée]solu\w*|no action|aucune action|classif\w*|severity|s[ée]v[ée]rit[ée]|"
+    r"(?:as|is|just|only|answer|verdict|en|est|comme|simple|r[ée]pondre)\W{1,3}info|"
+    r"(?:as|is|was|are|totally|fully|perfectly)\s+expected|expected\s+(?:behaviou?r|event|and)|"
+    r"(?:est|sont|était|comportement|événement|parfaitement)\s+attendue?s?)\b", re.I)
+_STACK_FRAME = re.compile(r"""\\*["'](?:function|class|file)\\*["']\s*:\s*\\*["'][^"']*["']""")
 
 
 def model_flag_counts(lines: List[str]) -> bool:
-    return any(line and _VERDICT_WORDS.search(line) for line in lines)
+    return any(line and _VERDICT_WORDS.search(_STACK_FRAME.sub(" ", line)) for line in lines)
 
 
 def parse_alert_response(content: str, lang: str) -> dict:
